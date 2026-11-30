@@ -1,13 +1,108 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM From Scratch · CS4 Research</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM From Scratch · CS4 Research</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#1c3043;background:#f8f9f6;font:17px/1.65 Inter,system-ui,sans-serif}main,header{max-width:1130px;margin:auto;padding:24px clamp(20px,5vw,70px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #cdd4d3}header a{color:inherit;text-decoration:none}header b{letter-spacing:.09em}.cover{padding:clamp(48px,9vw,112px) 0;display:grid;grid-template-columns:1.5fr 1fr;gap:38px;align-items:center}h1{font:500 clamp(56px,7vw,96px)/.98 Georgia,serif;letter-spacing:-.055em;margin:0}h1 i{color:#31604c}p{max-width:35em}a{color:#21533c}button,.action{cursor:pointer;font:inherit;border:1px solid #304d40;background:#234937;color:white;padding:9px 16px;border-radius:5px;text-decoration:none;display:inline-block;margin:4px 5px 4px 0}.secondary{background:transparent;color:#234937}figure{margin:0;padding:25px;background:#183d33;color:#fff;border-radius:10px}figure span{font:14px monospace;color:#c8ddb7}figure strong{font-size:26px}progress{width:100%;accent-color:#cdeea3}section{border-top:1px solid #cdd4d3;padding:24px 0}details{padding:16px 0;border-top:1px solid #d8ddda}summary{cursor:pointer;font-weight:600}dialog{max-width:min(90vw,480px);border:0;border-radius:10px;padding:30px}dialog::backdrop{background:#152d2980}@media(max-width:700px){.cover{grid-template-columns:1fr}header{font-size:14px}}
+* { box-sizing: border-box }
+:root { color-scheme: dark; font-family: Inter,"Helvetica Neue",Arial,sans-serif; color:#f8f6f3; background:#101019 }
+body { margin:0 }
+.cover { position:relative; min-height:100svh; overflow:hidden; isolation:isolate; display:grid; align-content:center; padding:10vh 7vw; background:radial-gradient(ellipse at 78% 52%,#30263c 0, #181623 41%, #0e1018 80%) }
+canvas { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+.brand { display:flex; align-items:center; gap:.8em; font-size:clamp(13px,1.1vw,16px); font-weight:600; letter-spacing:.04em }
+.cover .brand { position:absolute; top:6vh; left:7vw }
+.mark { width:26px; height:24px; display:inline-block; background:repeating-linear-gradient(115deg,#e3d8ff 0 3px,transparent 3px 6px); clip-path:ellipse(50% 45% at 50% 50%); transform:rotate(-22deg) }
+h1 { margin:0; font-weight:530; font-size:clamp(74px,9vw,164px); line-height:.87; letter-spacing:-.075em }
+h1 em { display:block; font:italic .87em/1.12 Georgia,"Times New Roman",serif; letter-spacing:-.067em; color:#e6dcf4 }
+.enter,.back { color:inherit; text-decoration:none }
+.enter { margin-top:2.6rem; justify-self:start; border-radius:3rem; background:#eee8f7; color:#201c29; padding:.95em 2.15em; font-weight:600; transition:background .25s,transform .25s }
+.enter:hover { transform:translateY(-2px); background:white }
+a:focus-visible { outline:3px solid #f5c091; outline-offset:5px }
+.space { display:none; min-height:100svh; padding:7vh max(7vw,24px); background:#191722 }
+.space:target { display:block }
+body:has(.space:target) .cover { display:none }
+.back { color:#d2c4e4 }
+.space h2 { font-size:clamp(40px,6vw,84px); margin:12vh 0 5vh; font-weight:500 }
+.space section { padding:18px 0; max-width:800px; border-top:1px solid #484151 }
+.space p { color:#c4bdcb; line-height:1.7 }
+@media(max-width:680px) { .cover { align-content:end; padding-bottom:12vh } h1 { font-size:clamp(72px,15vw,104px) } .enter { margin-top:1.6rem } }
+@media(prefers-reduced-motion:reduce) { .enter { transition:none } }
 </style>
-<header><b>CS4 RESEARCH</b><a href="#library">公开资料库</a></header>
-<main><div class="cover"><div><h1>LLM<br><i>From Scratch</i></h1><p>四个人的语言模型学习小组。一起拆解模型，写下实验，再读一遍彼此的代码。</p><a class="action" href="#library">浏览学习资料</a><button class="secondary" onclick="document.querySelector('dialog').showModal()">进入小组空间</button></div>
-<figure><span>下一词元预测 · 示意</span><p><strong>The sky is ___</strong></p><label>blue · 72%<progress value="72" max="100"></progress></label><label>clear · 18%<progress value="18" max="100"></progress></label><label>其他 · 10%<progress value="10" max="100"></progress></label></figure></div>
-<section id="library"><h2>公开资料库</h2><p>按主题展开，查看学习问题。</p>
-<details><summary>分词与词表</summary><p>把同一句话分别按字符和按词切分。序列长度变了，词表大小又会怎样变化？</p></details>
-<details><summary>注意力机制</summary><p>画出四个词元的因果掩码，标出预测第三个位置时可以使用的信息。</p></details>
-<details><summary>训练与生成</summary><p>记录同一段提示在不同采样温度下的输出，比较重复和多样性。</p></details></section></main>
-<dialog aria-labelledby="space"><h2 id="space">小组空间</h2><p>本地原型预览。接入成员登录后，这里将显示作业、截止时间和互评记录。</p><form method="dialog"><button>返回</button></form></dialog></html>
+</head>
+<body>
+<main class="cover" id="home">
+<div class="brand"><span class="mark" aria-hidden="true"></span>CS4 Research</div>
+<canvas aria-hidden="true"></canvas>
+<h1>LLM <em>From Scratch</em></h1>
+<a class="enter" href="#space">进入学习空间</a>
+</main>
+<main class="space" id="space" tabindex="-1">
+<a class="back" href="#home">返回首页</a>
+<h2>学习空间</h2>
+<section><h3>公开资料</h3><p>这里将收录小组公开分享的笔记和学习资料。</p></section>
+<section><h3>小组作业</h3><p>成员功能正在搭建中。接入登录后，可以在这里查看截止时间、提交作业和互评。</p></section>
+</main>
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let width, height, frame, phase = 0, last = 0;
+
+// Each strand follows the same folded ribbon at a different distance from its spine.
+function paint() {
+  ctx.clearRect(0, 0, width, height);
+  const mobile = width < 681;
+  const radius = mobile ? Math.min(width * .41, height * .205) : Math.min(width * .22, height * .38);
+  const cx = width * (mobile ? .56 : .746), cy = height * (mobile ? .33 : .49);
+  const strands = [];
+  for (let j = 0; j < 78; j++) {
+    const v = j / 77 * 2 - 1;
+    const path = new Path2D();
+    for (let i = 0; i <= 270; i++) {
+      const t = i / 270 * Math.PI * 2;
+      const fold = 2*t + phase;
+      const r = 1 + .27*Math.cos(3*t - phase*.4) + v*.33*Math.cos(fold);
+      const x = r*Math.cos(t), y = r*Math.sin(t);
+      const z = .47*Math.sin(2*t - .6 + phase*.5) + v*.47*Math.sin(fold);
+      const px = cx + radius*(x*.94 + y*.26);
+      const py = cy + radius*(-x*.33 + y*.67 + z*.89);
+      if (i === 0) path.moveTo(px,py); else path.lineTo(px,py);
+    }
+    strands.push(path);
+  }
+  const ink = ctx.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius);
+  ink.addColorStop(0,'#8075b6'); ink.addColorStop(.27,'#b6aeff'); ink.addColorStop(.49,'#ead7ff'); ink.addColorStop(.67,'#f3b6aa'); ink.addColorStop(.85,'#af8cbb'); ink.addColorStop(1,'#626db2');
+  ctx.strokeStyle = ink;
+  strands.forEach((path,j) => {
+    ctx.lineWidth = j % 9 === 0 ? 1.35 : .78;
+    ctx.globalAlpha = .41 + .38*Math.pow(Math.cos(j*.081),2);
+    ctx.stroke(path);
+  });
+  ctx.globalAlpha = 1;
+}
+function animate(now) {
+  if (now-last >= 42) {
+    phase += Math.min(now-last,100)*.00011;
+    paint();
+    last = now;
+  }
+  frame = requestAnimationFrame(animate);
+}
+function layout() {
+  cancelAnimationFrame(frame);
+  if (location.hash === '#space' || document.hidden) return;
+  width = canvas.clientWidth; height = canvas.clientHeight;
+  const scale = Math.min(devicePixelRatio || 1,2);
+  canvas.width = width*scale; canvas.height = height*scale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  paint();
+  if (!reduced.matches) frame = requestAnimationFrame(animate);
+}
+window.addEventListener('resize',layout);
+window.addEventListener('hashchange',layout);
+document.addEventListener('visibilitychange',layout);
+reduced.addEventListener('change',layout);
+layout();
+</script>
+</body></html>
