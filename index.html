@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM From Scratch · CS4 Research</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1c3043;background:#f8f9f6;font:17px/1.65 Inter,system-ui,sans-serif}main,header{max-width:1130px;margin:auto;padding:24px clamp(20px,5vw,70px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #cdd4d3}header a{color:inherit;text-decoration:none}header b{letter-spacing:.09em}.cover{padding:clamp(48px,9vw,112px) 0;display:grid;grid-template-columns:1.5fr 1fr;gap:38px;align-items:center}h1{font:500 clamp(56px,7vw,96px)/.98 Georgia,serif;letter-spacing:-.055em;margin:0}h1 i{color:#31604c}p{max-width:35em}a{color:#21533c}button,.action{cursor:pointer;font:inherit;border:1px solid #304d40;background:#234937;color:white;padding:9px 16px;border-radius:5px;text-decoration:none;display:inline-block;margin:4px 5px 4px 0}.secondary{background:transparent;color:#234937}figure{margin:0;padding:25px;background:#183d33;color:#fff;border-radius:10px}figure span{font:14px monospace;color:#c8ddb7}figure strong{font-size:26px}progress{width:100%;accent-color:#cdeea3}section{border-top:1px solid #cdd4d3;padding:24px 0}details{padding:16px 0;border-top:1px solid #d8ddda}summary{cursor:pointer;font-weight:600}dialog{max-width:min(90vw,480px);border:0;border-radius:10px;padding:30px}dialog::backdrop{background:#152d2980}@media(max-width:700px){.cover{grid-template-columns:1fr}header{font-size:14px}}
+</style>
+<header><b>CS4 RESEARCH</b><a href="#library">公开资料库</a></header>
+<main><div class="cover"><div><h1>LLM<br><i>From Scratch</i></h1><p>四个人的语言模型学习小组。一起拆解模型，写下实验，再读一遍彼此的代码。</p><a class="action" href="#library">浏览学习资料</a><button class="secondary" onclick="document.querySelector('dialog').showModal()">进入小组空间</button></div>
+<figure><span>下一词元预测 · 示意</span><p><strong>The sky is ___</strong></p><label>blue · 72%<progress value="72" max="100"></progress></label><label>clear · 18%<progress value="18" max="100"></progress></label><label>其他 · 10%<progress value="10" max="100"></progress></label></figure></div>
+<section id="library"><h2>公开资料库</h2><p>按主题展开，查看学习问题。</p>
+<details><summary>分词与词表</summary><p>把同一句话分别按字符和按词切分。序列长度变了，词表大小又会怎样变化？</p></details>
+<details><summary>注意力机制</summary><p>画出四个词元的因果掩码，标出预测第三个位置时可以使用的信息。</p></details>
+<details><summary>训练与生成</summary><p>记录同一段提示在不同采样温度下的输出，比较重复和多样性。</p></details></section></main>
+<dialog aria-labelledby="space"><h2 id="space">小组空间</h2><p>本地原型预览。接入成员登录后，这里将显示作业、截止时间和互评记录。</p><form method="dialog"><button>返回</button></form></dialog></html>
