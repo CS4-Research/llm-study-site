@@ -28,6 +28,10 @@ body:has(.space:target) .cover { display:none }
 .space p { color:#c4bdcb; line-height:1.7 }
 @media(max-width:680px) { .cover { align-content:end; padding-bottom:12vh } h1 { font-size:clamp(72px,15vw,104px) } .enter { margin-top:1.6rem } }
 @media(prefers-reduced-motion:reduce) { .enter { transition:none } }
+.space {padding:0 5vw 7vh;background:radial-gradient(ellipse at top right,#302536 0,transparent 48%),#14141c}
+.wrap{max-width:1180px;margin:auto}.spacehead,.row,.progressHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.spacehead{min-height:72px;border-bottom:1px solid #35323e}.spacehead .brand{margin-right:auto}.spacehead span#mode,.muted,.space summary span,.meta{color:#b7afc5;font-size:.89rem}
+.space h2{font-size:clamp(38px,5vw,66px);letter-spacing:-.06em;margin:36px 0 24px}.space h3,dialog h3{margin:0;font-weight:550;font-size:1.45rem}.progressCard,.panel{border:1px solid #423c4b;border-radius:18px;padding:clamp(19px,2.7vw,32px)}.progressCard{background:linear-gradient(115deg,#342b42,#282432 60%,#382d38)}.progressHead small{color:#c9b1ed;letter-spacing:.14em}.progressHead strong{font:italic 2rem Georgia;color:#ebd8f8}.progressCard progress{display:block;width:100%;height:7px;border:0;background:#514958;border-radius:20px;margin:20px 0;accent-color:#d5b7f4}.progressCard progress::-webkit-progress-bar{background:#514958;border-radius:20px}.progressCard progress::-webkit-progress-value{background:linear-gradient(90deg,#b99cdf,#efc3bc);border-radius:20px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 30px}.panel{background:#211f2a;min-width:0;min-height:215px}.space button,dialog button{background:#393241;color:#f3eaf9;border:1px solid #5a4d62;border-radius:20px;font:inherit;font-size:.92rem;padding:8px 15px;cursor:pointer}.space button:hover,dialog button:hover{background:#4b4057}button:disabled{opacity:.55}.space details{border-top:1px solid #403b49;padding:17px 0}.space summary{cursor:pointer;font-weight:550}.space summary span{font-weight:400;margin-left:12px}.entry,.module label{display:block;padding:12px 0;border-top:1px solid #393440;overflow-wrap:anywhere}.entry a,.space a:not(.brand){color:#dfc8fa}.entry button{margin:6px 6px 0 0}.module input{accent-color:#d5b6ee}.module label small{display:block;color:#b9b0c4;margin:4px 0 0 25px}.empty{padding:16px 0;color:#bbb1c7}dialog{background:#25212e;color:#f6f0f8;width:min(460px,90vw);border:1px solid #564b60;border-radius:18px;padding:25px}dialog::backdrop{background:#0e0d17bd}dialog label{display:grid;gap:6px;margin:15px 0}dialog input,dialog textarea,dialog select{width:100%;padding:10px;background:#181620;border:1px solid #665b70;color:#f7efff;font:inherit;border-radius:7px}dialog input[type=file]{font-size:.85rem}.space button:focus-visible,summary:focus-visible{outline:2px solid #d4b8ed}.space #notice{position:sticky;bottom:12px;background:#362f43;border-radius:10px;padding:12px}.space #notice:empty{display:none}#formError{color:#ffc4c4}@media(max-width:750px){.columns{grid-template-columns:1fr}.spacehead{flex-wrap:wrap}.progressCard .row{align-items:flex-start}.space summary span{display:block;margin:5px 0 0 20px}}
 </style>
 </head>
 <body>
@@ -38,11 +42,24 @@ body:has(.space:target) .cover { display:none }
 <a class="enter" href="#space">进入学习空间</a>
 </main>
 <main class="space" id="space" tabindex="-1">
-<a class="back" href="#home">返回首页</a>
+<div class="wrap">
+<header class="spacehead"><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
 <h2>学习空间</h2>
-<section><h3>公开资料</h3><p>这里将收录小组公开分享的笔记和学习资料。</p></section>
-<section><h3>小组作业</h3><p>成员功能正在搭建中。接入登录后，可以在这里查看截止时间、提交作业和互评。</p></section>
-</main>
+<article class="progressCard">
+<div class="progressHead"><div><small>PHASE −1</small><h3>基础知识</h3></div><strong id="total"></strong></div>
+<progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
+<div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
+</article>
+<div class="columns">
+<article class="panel"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
+<article class="panel"><div class="row"><h3>作业</h3><button id="addTask">发布作业</button></div><p class="muted">截止时间 · 提交记录 · 互评</p><div id="assignments"></div></article>
+</div>
+<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置基础进度</button></details>
+<details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><p>完成基础清单并通过 Gate 0 后进入正式训练。</p><div id="road"></div></details>
+<details><summary>参考课程 <span>主线与辅助教材</span></summary><div id="courses"></div></details>
+<p id="notice" role="status"></p>
+</div></main>
+<dialog id="editor"><form id="editForm"><div class="row"><h3 id="dialogTitle"></h3><button type="button" id="closeDialog" aria-label="关闭">×</button></div><div id="fields"></div><p id="formError" role="alert"></p><button type="submit" id="save">保存</button></form></dialog>
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -104,5 +121,165 @@ window.addEventListener('hashchange',layout);
 document.addEventListener('visibilitychange',layout);
 reduced.addEventListener('change',layout);
 layout();
+</script>
+<script>
+const curriculum = [
+['Python 与数值计算','Python 基础|函数、循环、列表、字典、读文件与模块导入','NumPy|ndarray、索引、广播与向量化','矩阵运算|矩阵乘法、转置、维度与 Shape','实践|统计文本中字符及相邻字符的出现频率'],
+['概率与语言模型','概率基础|概率分布、条件概率与联合概率','Language Model|根据上下文预测下一个 Token','Tokenization|从文字到 Token 和数字 ID','Bigram|二元语言模型与条件概率表','实践|不用神经网络，写一个能随机生成文本的 Bigram 模型'],
+['神经网络的数学基础','函数与导数|偏导数、链式法则与梯度','神经网络基础|参数、权重与偏置','Linear Layer 与 MLP|线性变换、激活函数与多层感知机','Loss Function|MSE、交叉熵、训练与验证损失','Gradient Descent|梯度下降与学习率','Backpropagation|反向传播与自动微分','实践|从零实现小网络拟合函数，绘制 Loss 曲线'],
+['PyTorch','Tensor|创建、索引、计算与 CPU/GPU 设备','Autograd|requires_grad、backward() 与 grad','nn.Module|自定义神经网络模型','Optimizer|SGD、Adam 与 AdamW','Training Loop|Forward → Loss → Backward → Update','实践|使用 PyTorch 训练小型 MLP'],
+['神经网络语言模型','Embedding|将 Token ID 转为可学习向量','MLP Language Model|固定长度上下文预测下一 Token','Batch|Batch Size 与训练样本组织','Softmax|从 Logits 到概率','Overfitting|训练损失、验证损失与泛化','实践|训练字符级 MLP 语言模型，与 Bigram 对比'],
+['Attention 与 Transformer','Attention 的动机|固定窗口语言模型的局限','Self-Attention|Query、Key、Value 与注意力权重','Causal Mask|为什么不能看到未来的 Token','Multi-head Attention|理解多头注意力','Transformer Block|Attention、MLP、残差连接与归一化','Position Information|为什么需要位置信息','实践|独立实现 Causal Self-Attention 层'],
+['构建最小 GPT','Decoder-only Transformer|GPT 的整体架构','文本生成|Greedy、Temperature、Top-k 与 Top-p','训练流程|Epoch、Step、Learning Rate 与 Checkpoint','模型调试|Loss 曲线、梯度检查与单 Batch 过拟合','实践|从随机初始化训练小型 GPT，完成原计划 Gate 0']
+];
+const stages = [
+['P1 玩具 GPT','BPE、RoPE、RMSNorm、SwiGLU、KV Cache、消融实验'],
+['P2 复现 GPT-2','分布式训练、混合精度、GPU 优化、HellaSwag'],
+['P3 实验研究','Scaling Laws、超参数搜索、实验设计'],
+['P4 训练数据','数据清洗、去重、Tokenizer、数据混合'],
+['P5 主预训练','大规模训练、Checkpoint、训练稳定性'],
+['P6 后训练','SFT、DPO、RL、聊天格式'],
+['P7 评估发布','Benchmark、量化、模型卡、技术报告']];
+// Set both public values after provisioning the shared Supabase project.
+const serviceURL = '';
+const publishableKey = '';
+const shared = Boolean(serviceURL && publishableKey);
+const el = id => document.getElementById(id);
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeLink = value => {try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''} catch{return ''}};
+const clock = value => new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+let db, client, member, admin = false, store = {}, ready = false;
+const tables = ['progress','materials','assignments','submissions','comments'];
+function localDB(){
+  return new Promise((resolve,reject)=>{
+    const r=indexedDB.open('cs4-study-workspace-v1',1);
+    r.onupgradeneeded=()=>tables.forEach(t=>r.result.createObjectStore(t,{keyPath:'id'}));
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+  });
+}
+function local(table,mode,action){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(table,mode), req=action(tx.objectStore(table));
+    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+}
+async function checked(request){const {data,error}=await request;if(error)throw error;return data}
+async function refresh(){
+  const rows=await Promise.all(tables.map(t=>shared?checked(client.from(t).select('*')):local(t,'readonly',s=>s.getAll())));
+  tables.forEach((t,i)=>store[t]=rows[i]); render();
+}
+function say(msg){el('notice').textContent=msg}
+function meta(row){return '<div class="meta">'+escapeHTML(row.author||'本机预览')+' · '+clock(row.created_at)+' 北京时间</div>'}
+function asset(row){
+  if(row.file_name)return '<button data-file="'+escapeHTML(row.id)+'">'+escapeHTML(row.file_name)+'</button>';
+  const href=safeLink(row.url);
+  return href?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(href)+'">打开链接</a>':'';
+}
+const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
+function render(){
+  const done=new Set(store.progress.map(x=>x.id));
+  el('total').textContent=done.size+' / 40';el('bar').value=done.size;
+  let offset=0, next='';
+  const opened=new Set([...el('modules').querySelectorAll('details[open]')].map(d=>d.dataset.module));
+  el('modules').innerHTML=curriculum.map(([title,...items],m)=>{
+    let count=0;
+    const list=items.map(item=>{
+      const id=++offset,complete=done.has(id),[name,desc]=item.split('|');
+      if(complete)count++;else if(!next)next=title+' · '+name;
+      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'> '+name+'<small>'+desc+'</small></label>';
+    }).join('');
+    return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
+  }).join('');
+  el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
+  el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
+  el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
+    const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
+    const my=subs.filter(s=>s.owner===member);
+    const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
+    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button><details><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button></div>').join('')+'</details></div>';
+  }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
+  el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!admin;
+}
+async function setProgress(id,on){
+  if(shared){await checked(on?client.from('progress').upsert({id}):client.from('progress').delete().eq('id',id))}
+  else await local('progress','readwrite',s=>on?s.put({id}):s.delete(id));
+}
+const fileInput='<label>文件（最多 10 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
+function form(kind,parent){
+  const fields={materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
+  el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
+  el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('editor').showModal();
+}
+async function save(e){
+  e.preventDefault();if(el('save').disabled)return;el('save').disabled=true;
+  try{
+    const kind=e.target.dataset.kind,parent=e.target.dataset.parent, f=new FormData(e.target);
+    const row={id:crypto.randomUUID()};
+    for(const key of ['title','body','url'])if(f.has(key))row[key]=String(f.get(key)).trim();
+    if(f.has('title')&&!row.title)throw Error('请填写名称');
+    if(['assignments','comments'].includes(kind)&&!row.body)throw Error('请填写内容');
+    const file=f.get('file');
+    if(f.has('file')){
+      if(Boolean(file?.name)===Boolean(row.url))throw Error('请选择一个文件，或填写一个链接。');
+      if(row.url&&!safeLink(row.url))throw Error('请使用 HTTP 或 HTTPS 链接');
+      if(file?.size>10*1024*1024)throw Error('文件超过 10 MB');
+      if(file?.name){
+        row.file_name=file.name;
+        if(shared){
+          row.file_path=member+'/'+row.id;
+          await checked(client.storage.from(kind).upload(row.file_path,file,{contentType:'application/octet-stream'}));
+        }else row.blob=file;
+      }
+    }
+    if(kind==='assignments')row.due_at=new Date(f.get('due')+':00+08:00').toISOString();
+    if(kind==='submissions')row.assignment_id=parent;
+    if(kind==='comments')row.submission_id=parent;
+    if(shared)await checked(client.from(kind).insert(row));
+    else {
+      row.owner=member;row.author='本机预览';row.created_at=new Date().toISOString();
+      if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
+      await local(kind,'readwrite',s=>s.add(row));
+    }
+    el('editor').close();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器');
+  }catch(err){(el('editor').open?el('formError'):el('notice')).textContent=err.message}
+  finally{el('save').disabled=false}
+}
+el('editForm').onsubmit=save;el('closeDialog').onclick=()=>el('editor').close();
+el('openplan').onclick=()=>{el('plan').open=true;el('plan').scrollIntoView({block:'start'});el('plan').querySelector('summary').focus({preventScroll:true})};
+el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
+el('space').onclick=async e=>{
+  const d=e.target.dataset;
+  try{
+    if(d.submit)form('submissions',d.submit);
+    if(d.comment)form('comments',d.comment);
+    if(d.file){
+      const t=store.materials.some(r=>r.id===d.file)?'materials':'submissions',r=store[t].find(r=>r.id===d.file);
+      const blob=shared?await checked(client.storage.from(t).download(r.file_path)):r.blob;
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.file_name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    }
+  }catch(err){say(err.message)}
+};
+el('modules').onchange=async e=>{const box=e.target;box.disabled=true;try{await setProgress(Number(box.dataset.check),box.checked);await refresh()}catch(err){box.checked=!box.checked;box.disabled=false;say(err.message)}};
+el('reset').onclick=async()=>{if(!confirm('清除全部 40 项基础任务的完成记录？'))return;try{if(shared)await checked(client.from('progress').delete().gt('id',0));else await local('progress','readwrite',s=>s.clear());await refresh()}catch(err){say(err.message)}};
+el('road').innerHTML=stages.map(([name,desc])=>'<div class="entry"><strong>'+name+'</strong><p>'+desc+'</p></div>').join('');
+el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry">'+tag+' · <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
+async function start(){
+  for(const id of ['addMaterial','addTask','reset'])el(id).disabled=true;
+  if(shared){
+    el('mode').textContent='正在连接小组空间';
+    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+    client=createClient(serviceURL,publishableKey,{auth:{flowType:'pkce'}});
+    const {session}=await checked(client.auth.getSession());
+    const profile=session?(await checked(client.from('members').select('user_id,is_admin').limit(1)))[0]:null;
+    member=profile?.user_id;admin=Boolean(profile?.is_admin);
+    el('mode').textContent=member?'小组共享空间':session?'此账号未加入小组':'公开浏览';
+    el('auth').hidden=false;el('auth').textContent=session?'退出':'GitHub 登录';
+    el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
+    if(location.search.includes('code=')||session&&!location.hash)location.hash='space';
+  }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
+  await refresh();ready=true;
+}
+start().catch(err=>say('无法读取学习空间：'+err.message));
+document.addEventListener('visibilitychange',()=>{if(shared&&ready&&!document.hidden)refresh().catch(err=>say(err.message))});
 </script>
 </body></html>
