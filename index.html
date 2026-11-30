@@ -46,15 +46,16 @@ body:has(.space:target) .cover { display:none }
 <header class="spacehead"><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
 <h2>学习空间</h2>
 <article class="progressCard">
-<div class="progressHead"><div><small>PHASE −1</small><h3>基础知识</h3></div><strong id="total"></strong></div>
+<div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
 <div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
+<details id="teamProgress" hidden><summary>小组进度</summary><div id="teamRows"></div></details>
 </article>
 <div class="columns">
 <article class="panel"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
 <article class="panel"><div class="row"><h3>作业</h3><button id="addTask">发布作业</button></div><p class="muted">截止时间 · 提交记录 · 互评</p><div id="assignments"></div></article>
 </div>
-<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置基础进度</button></details>
+<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置我的进度</button></details>
 <details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><p>完成基础清单并通过 Gate 0 后进入正式训练。</p><div id="road"></div></details>
 <details><summary>参考课程 <span>主线与辅助教材</span></summary><div id="courses"></div></details>
 <p id="notice" role="status"></p>
@@ -141,13 +142,14 @@ const stages = [
 ['P6 后训练','SFT、DPO、RL、聊天格式'],
 ['P7 评估发布','Benchmark、量化、模型卡、技术报告']];
 // Set both public values after provisioning the shared Supabase project.
-const serviceURL = '';
-const publishableKey = '';
-const shared = Boolean(serviceURL && publishableKey);
+const serviceURL = 'https://xellqcbwcmnbhlncxhxi.supabase.co';
+const publishableKey = 'sb_publishable_wirCerxLVEjbkqQwFZMGxA_ji2qTjxD';
+const shared = location.protocol !== 'file:' && Boolean(serviceURL && publishableKey);
 const el = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink = value => {try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''} catch{return ''}};
 const clock = value => new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+let teamRows = [], syncVersion = 0, lastSnapshot;
 let db, client, member, admin = false, store = {}, ready = false;
 const tables = ['progress','materials','assignments','submissions','comments'];
 function localDB(){
@@ -165,7 +167,13 @@ function local(table,mode,action){
 }
 async function checked(request){const {data,error}=await request;if(error)throw error;return data}
 async function refresh(){
+  const version=++syncVersion;
   const rows=await Promise.all(tables.map(t=>shared?checked(client.from(t).select('*')):local(t,'readonly',s=>s.getAll())));
+  const team=shared&&member?await checked(client.rpc('study_team_progress')):[];
+  if(version!==syncVersion)return;
+  const snapshot=shared?JSON.stringify([rows,team]):null;
+  if(shared&&snapshot===lastSnapshot)return;
+  lastSnapshot=snapshot;teamRows=team;
   tables.forEach((t,i)=>store[t]=rows[i]); render();
 }
 function say(msg){el('notice').textContent=msg}
@@ -177,6 +185,10 @@ function asset(row){
 }
 const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
 function render(){
+  const focused=document.activeElement?.dataset.check;
+  const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
+  el('teamProgress').hidden=!shared||!member;
+  el('teamRows').innerHTML=teamRows.map(r=>'<div class="row entry"><span>'+escapeHTML(r.display_name)+'</span><strong>'+Number(r.completed)+' / 40</strong></div>').join('');
   const done=new Set(store.progress.map(x=>x.id));
   el('total').textContent=done.size+' / 40';el('bar').value=done.size;
   let offset=0, next='';
@@ -196,12 +208,13 @@ function render(){
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
-    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button><details><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button></div>').join('')+'</details></div>';
+    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button><details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button></div>').join('')+'</details></div>';
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
-  el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!admin;
+  el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!member;
+  if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
 }
 async function setProgress(id,on){
-  if(shared){await checked(on?client.from('progress').upsert({id}):client.from('progress').delete().eq('id',id))}
+  if(shared){await checked(on?client.from('progress').upsert({owner:member,id},{onConflict:'owner,id'}):client.from('progress').delete().eq('owner',member).eq('id',id))}
   else await local('progress','readwrite',s=>on?s.put({id}):s.delete(id));
 }
 const fileInput='<label>文件（最多 10 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
@@ -245,7 +258,30 @@ async function save(e){
   finally{el('save').disabled=false}
 }
 el('editForm').onsubmit=save;el('closeDialog').onclick=()=>el('editor').close();
-el('openplan').onclick=()=>{el('plan').open=true;el('plan').scrollIntoView({block:'start'});el('plan').querySelector('summary').focus({preventScroll:true})};
+const transitions=new WeakMap();
+function expandPanel(panel, opening){
+  const previous=transitions.get(panel);
+  const height=panel.getBoundingClientRect().height;
+  if(previous){previous.animation.cancel();transitions.delete(panel)}
+  if(reduced.matches||!panel.animate){panel.open=opening;panel.style.overflow='';return}
+  panel.open=true;
+  const full=panel.getBoundingClientRect().height;
+  const css=getComputedStyle(panel);
+  const closed=panel.querySelector(':scope > summary').getBoundingClientRect().height
+    +parseFloat(css.paddingTop)+parseFloat(css.paddingBottom)+parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth);
+  panel.style.overflow='hidden';
+  const animation=panel.animate([{height:height+'px'},{height:(opening?full:closed)+'px'}],{duration:260,easing:'cubic-bezier(.22,.8,.25,1)'});
+  transitions.set(panel,{animation,opening});
+  animation.onfinish=()=>{if(transitions.get(panel)?.animation!==animation)return;panel.open=opening;panel.style.overflow='';transitions.delete(panel)};
+}
+el('space').addEventListener('click',e=>{
+  const summary=e.target.closest('summary');
+  if(!summary)return;
+  e.preventDefault();
+  const panel=summary.parentElement;
+  expandPanel(panel,!(transitions.get(panel)?.opening??panel.open));
+});
+el('openplan').onclick=()=>{if(!el('plan').open)expandPanel(el('plan'),true);el('plan').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});el('plan').querySelector('summary').focus({preventScroll:true})};
 el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
 el('space').onclick=async e=>{
   const d=e.target.dataset;
@@ -260,7 +296,7 @@ el('space').onclick=async e=>{
   }catch(err){say(err.message)}
 };
 el('modules').onchange=async e=>{const box=e.target;box.disabled=true;try{await setProgress(Number(box.dataset.check),box.checked);await refresh()}catch(err){box.checked=!box.checked;box.disabled=false;say(err.message)}};
-el('reset').onclick=async()=>{if(!confirm('清除全部 40 项基础任务的完成记录？'))return;try{if(shared)await checked(client.from('progress').delete().gt('id',0));else await local('progress','readwrite',s=>s.clear());await refresh()}catch(err){say(err.message)}};
+el('reset').onclick=async()=>{if(!confirm('清除你自己的基础进度？其他成员的进度将保留。'))return;try{if(shared)await checked(client.from('progress').delete().eq('owner',member));else await local('progress','readwrite',s=>s.clear());await refresh()}catch(err){say(err.message)}};
 el('road').innerHTML=stages.map(([name,desc])=>'<div class="entry"><strong>'+name+'</strong><p>'+desc+'</p></div>').join('');
 el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry">'+tag+' · <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
 async function start(){
@@ -275,10 +311,11 @@ async function start(){
     el('mode').textContent=member?'小组共享空间':session?'此账号未加入小组':'公开浏览';
     el('auth').hidden=false;el('auth').textContent=session?'退出':'GitHub 登录';
     el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
-    if(location.search.includes('code=')||session&&!location.hash)location.hash='space';
+    if(session&&!location.hash)location.hash='space';
   }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
   await refresh();ready=true;
 }
+setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash==='#space')refresh().catch(err=>say('同步失败：'+err.message))},15000);
 start().catch(err=>say('无法读取学习空间：'+err.message));
 document.addEventListener('visibilitychange',()=>{if(shared&&ready&&!document.hidden)refresh().catch(err=>say(err.message))});
 </script>

@@ -17,7 +17,10 @@ create view public.members as select auth.uid() as user_id, public.study_admin()
 where public.study_identity() is not null;
 revoke all on public.members from public, anon, authenticated;
 grant select on public.members to authenticated;
-create table public.progress(id integer primary key check (id between 1 and 40));
+create table public.progress(
+  owner uuid not null default auth.uid(), id integer not null check(id between 1 and 40),
+  primary key(owner,id)
+);
 create table public.materials(
   id uuid primary key, owner uuid not null, author text not null, created_at timestamptz not null,
   title text not null check(length(trim(title)) between 1 and 160),
@@ -64,8 +67,18 @@ begin
 end $$;
 grant select on public.materials,public.progress,public.assignments,public.submissions,public.comments to anon;
 grant update,delete on public.progress to authenticated;
-create policy progress_read on public.progress for select using(true);
-create policy progress_write on public.progress for all to authenticated using(public.study_identity() is not null) with check(public.study_identity() is not null);
+create policy progress_read on public.progress for select to authenticated using(owner=auth.uid() and public.study_identity() is not null);
+create policy progress_insert on public.progress for insert to authenticated with check(owner=auth.uid() and public.study_identity() is not null);
+create policy progress_update on public.progress for update to authenticated using(owner=auth.uid() and public.study_identity() is not null) with check(owner=auth.uid() and public.study_identity() is not null);
+create policy progress_delete on public.progress for delete to authenticated using(owner=auth.uid() and public.study_identity() is not null);
+create function public.study_team_progress() returns table(display_name text, completed bigint)
+language sql stable security definer set search_path='' as $$
+  select r.display_name,(select count(*) from public.progress p where p.owner=i.user_id)
+  from study_private.roster r left join auth.identities i on i.provider='github' and i.provider_id=r.github_id
+  where public.study_identity() is not null order by r.display_name,r.github_id
+$$;
+revoke all on function public.study_team_progress() from public,anon;
+grant execute on function public.study_team_progress() to authenticated;
 create policy materials_read on public.materials for select using(true);
 create policy materials_write on public.materials for insert to authenticated with check(public.study_identity() is not null);
 create policy assignments_read on public.assignments for select to authenticated using(public.study_identity() is not null);
