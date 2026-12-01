@@ -112,7 +112,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .thread textarea{width:100%;resize:vertical;background:#1d1b25;border:1px solid #514958;border-radius:8px;color:inherit;padding:12px;font:inherit}
 .thread button[type=submit]{justify-self:start;border-radius:7px}
 @media(prefers-reduced-motion:no-preference){[data-page]:not([hidden]){animation:pageIn .22s ease-out}@keyframes pageIn{from{opacity:0;transform:translateY(5px)}}#navigation[open]{animation:drawerIn .23s ease-out}@keyframes drawerIn{from{transform:translateX(-100%)}}}
-.overview{display:grid;gap:24px}.overview article{padding:clamp(18px,3vw,30px);border:1px solid #443d4c;background:#201e29;border-radius:16px;min-width:0}.overview header,.materialHead{display:flex;align-items:center;justify-content:space-between;gap:14px}.overview header{margin-bottom:16px}.overview header a{font-size:.88rem;white-space:nowrap}.overview a{text-underline-offset:4px}.overview .entry>a{font-weight:550}.overview .meta{margin-top:6px}.space button.star{font-size:1.45rem;line-height:1;border:0;padding:8px;background:transparent;color:#bdacc9}.space button.star[aria-pressed=true]{color:#e9cb91}.materialHead strong{overflow-wrap:anywhere}
+.overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:28px}.overview article:last-child{grid-column:1/-1}@media(max-width:750px){.overview{grid-template-columns:1fr}}.overview article{padding:clamp(18px,3vw,30px);border:1px solid #443d4c;background:#201e29;border-radius:16px;min-width:0}.overview header,.materialHead{display:flex;align-items:center;justify-content:space-between;gap:14px}.overview header{margin-bottom:16px}.overview header a{font-size:.88rem;white-space:nowrap}.overview a{text-underline-offset:4px}.overview .entry>a{font-weight:550}.overview .meta{margin-top:6px}.space button.star{font-size:1.45rem;line-height:1;border:0;padding:8px;background:transparent;color:#bdacc9}.space button.star[aria-pressed=true]{color:#e9cb91}.materialHead strong{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -126,24 +126,24 @@ button:active:not(:disabled){transform:translateY(1px)}
 <div class="wrap">
 <header class="spacehead"><button id="menu" aria-label="打开栏目导航" aria-haspopup="dialog" aria-controls="navigation">☰</button><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
 <dialog id="navigation" aria-label="栏目导航"><div class="navHead">学习空间<button id="closeNav" aria-label="关闭导航">×</button></div><nav>
-<a href="#space/overview">学习概览</a><a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
+<a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
 </nav></dialog>
 <h2 id="pageTitle" tabindex="-1">我的学习</h2>
-<div data-page="overview" class="overview">
-<article><header><h3>作业</h3><a href="#space/assignments">全部作业 →</a></header><div id="upcoming"></div></article>
-<article><header><h3>近期讨论报告</h3><a href="#space/reports">全部讨论 →</a></header><div id="recent"></div></article>
-<article><header><h3>星标资料</h3><a href="#space/materials">全部资料 →</a></header><div id="featured"></div></article>
-</div>
-<div data-page="learning" hidden>
+<div data-page="learning">
 <article class="progressCard">
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
 <div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
 </article>
-<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><div id="modules"></div><button id="reset">重置我的进度</button></details>
+<div class="overview">
+<article><header><h3>近期讨论报告</h3><a href="#space/reports">全部讨论 →</a></header><div id="recent"></div></article>
+<article><header><h3>作业</h3><a href="#space/assignments">全部作业 →</a></header><div id="upcoming"></div></article>
+<article><header><h3>星标资料</h3><a href="#space/materials">全部资料 →</a></header><div id="featured"></div></article>
+</div>
 <details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><div id="road"></div></details>
 <details><summary>参考课程</summary><div id="courses"></div></details>
 </div>
+<div data-page="checklist" hidden><a class="back" href="#space/learning">← 我的学习</a><details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><div id="modules"></div><button id="reset">重置我的进度</button></details></div>
 <article data-page="reports" class="pageBody" hidden><div class="pageActions"><button id="addMeeting" disabled>创建讨论日期</button></div><div id="meetings"></div></article>
 <article data-page="assignments" class="pageBody" hidden><div class="pageActions"><button id="addTask" disabled>发布作业</button></div><div id="assignments"></div></article>
 <article data-page="materials" class="pageBody" hidden><div class="pageActions"><button id="addMaterial" disabled>上传资料</button></div><div id="materials"></div></article>
@@ -349,7 +349,7 @@ function renderProgress(){
 function materialEntry(row){
   const label=row.starred?'取消星标':'添加星标';
   const star=member?'<button class="star" data-star="'+row.id+'" aria-pressed="'+Boolean(row.starred)+'" aria-label="'+label+'：'+escapeHTML(row.title)+'" title="'+label+'">'+(row.starred?'★':'☆')+'</button>':'';
-  return '<div class="entry"><div class="materialHead"><strong>'+escapeHTML(row.title)+'</strong>'+star+'</div>'+meta(row)+asset(row)+removeButton('materials',row)+'</div>';
+  return '<div class="entry" data-material="'+row.id+'"><div class="materialHead"><strong>'+escapeHTML(row.title)+'</strong>'+star+'</div>'+meta(row)+asset(row)+removeButton('materials',row)+'</div>';
 }
 let overviewTimer;
 function renderOverview(){
@@ -362,7 +362,7 @@ function renderOverview(){
   const empty=msg=>'<div class="empty">'+msg+'</div>';
   el('upcoming').innerHTML=due.map(a=>link('assignments',a.id,a.title,'截止 '+clock(a.due_at)+' 北京时间')).join('')||empty(member?'暂无未截止的作业':'成员登录后可查看作业');
   el('recent').innerHTML=recent.map(m=>link('reports',m.id,m.title||m.day,(m.title?m.day+' · ':'')+store.reports.filter(r=>r.meeting_id===m.id).length+' / '+(teamRows.length||4)+' 已提交')).join('')||empty(member?'近期没有讨论安排':'成员登录后可查看讨论报告');
-  el('featured').innerHTML=store.materials.filter(r=>r.starred).sort(latestFirst).map(materialEntry).join('')||empty('暂无星标资料');
+  el('featured').innerHTML=store.materials.filter(r=>r.starred).sort(latestFirst).map(r=>link('materials',r.id,r.title,r.file_name||r.author||'')).join('')||empty('暂无星标资料');
   clearTimeout(overviewTimer);
   const midnight=today+dayMs-8*3600000;
   overviewTimer=setTimeout(renderOverview,Math.max(1,Math.min(midnight,due.length?Date.parse(due[0].due_at):Infinity)-now+1));
@@ -567,7 +567,7 @@ el('space').addEventListener('click',e=>{
   const panel=summary.parentElement;
   expandPanel(panel,!(transitions.get(panel)?.opening??panel.open));
 });
-el('openplan').onclick=()=>{if(!el('plan').open)expandPanel(el('plan'),true);el('plan').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});el('plan').querySelector('summary').focus({preventScroll:true})};
+el('openplan').onclick=()=>{location.hash='space/checklist'};
 el('addMeeting').onclick=()=>form('meetings');
 el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
 el('space').onclick=async e=>{
@@ -599,7 +599,9 @@ el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karp
 const navigation=el('navigation');
 function showTarget(){
   const [,page,id]=location.hash.split('/');
-  if(!id||!['reports','assignments'].includes(page))return;
+  if(!id)return;
+  if(page==='materials'){document.querySelector('[data-material="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'center'});return}
+  if(!['reports','assignments'].includes(page))return;
   const key=page==='reports'?'meeting':'assignment';
   const target=[...document.querySelectorAll('[data-'+key+']')].find(d=>d.dataset[key]===id);
   if(target){target.open=true;target.scrollIntoView({block:'start'})}
@@ -616,6 +618,7 @@ function route(){
     if(a.hash==='#space/'+current.dataset.page){a.setAttribute('aria-current','page');el('pageTitle').textContent=a.textContent}
     else a.removeAttribute('aria-current');
   });
+  if(key==='checklist'){el('pageTitle').textContent='基础知识清单';el('plan').open=true}
   window.scrollTo(0,0);
   el('pageTitle').focus({preventScroll:true});showTarget();
 }
