@@ -52,8 +52,9 @@ body:has(.space:target) .cover { display:none }
 <details id="teamProgress" hidden><summary>小组进度</summary><div id="teamRows"></div></details>
 </article>
 <div class="columns">
-<article class="panel"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
+<article class="panel"><div class="row"><h3>讨论报告</h3><button id="addMeeting" disabled>创建讨论日期</button></div><p class="muted">按日期提交个人报告，查看组员反馈</p><div id="meetings"></div></article>
 <article class="panel"><div class="row"><h3>作业</h3><button id="addTask">发布作业</button></div><p class="muted">截止时间 · 提交记录 · 互评</p><div id="assignments"></div></article>
+<article class="panel" style="grid-column:1/-1"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
 </div>
 <details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置我的进度</button></details>
 <details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><p>完成基础清单并通过 Gate 0 后进入正式训练。</p><div id="road"></div></details>
@@ -151,11 +152,11 @@ const safeLink = value => {try {const u=new URL(value);return ['http:','https:']
 const clock = value => new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
 let teamRows = [], syncVersion = 0, lastSnapshot;
 let db, client, member, admin = false, store = {}, ready = false;
-const tables = ['progress','materials','assignments','submissions','comments'];
+const tables = ['progress','materials','assignments','submissions','comments','meetings','reports','report_comments'];
 function localDB(){
   return new Promise((resolve,reject)=>{
-    const r=indexedDB.open('cs4-study-workspace-v1',1);
-    r.onupgradeneeded=()=>tables.forEach(t=>r.result.createObjectStore(t,{keyPath:'id'}));
+    const r=indexedDB.open('cs4-study-workspace-v1',2);
+    r.onupgradeneeded=()=>tables.filter(t=>!r.result.objectStoreNames.contains(t)).forEach(t=>r.result.createObjectStore(t,{keyPath:'id'}));
     r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
   });
 }
@@ -210,6 +211,8 @@ function render(){
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
     return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button><details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button></div>').join('')+'</details></div>';
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
+  renderMeetings();
+  el('addMeeting').disabled=!member;
   el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!member;
   if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
 }
@@ -217,10 +220,25 @@ async function setProgress(id,on){
   if(shared){await checked(on?client.from('progress').upsert({owner:member,id},{onConflict:'owner,id'}):client.from('progress').delete().eq('owner',member).eq('id',id))}
   else await local('progress','readwrite',s=>on?s.put({id}):s.delete(id));
 }
-const fileInput='<label>文件（最多 10 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
+function renderMeetings(){
+  const container=el('meetings');
+  const opened=new Set([...container.querySelectorAll('details[open]')].map(d=>d.dataset.meeting));
+  container.innerHTML=store.meetings.sort((a,b)=>b.day.localeCompare(a.day)).map(m=>{
+    const entries=store.reports.filter(r=>r.meeting_id===m.id);
+    const mine=entries.find(r=>r.owner===member);
+    const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
+    const cards=entries.map(r=>{
+      const comments=store.report_comments.filter(c=>c.report_id===r.id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
+      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong><p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>'+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button></div>';
+    }).join('');
+    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'修改我的报告':'写我的报告')+'</button>'+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
+  }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
+}
+const fileInput='<label>文件（最多 50 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
 function form(kind,parent){
-  const fields={materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
-  el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
+  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
+  el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={meetings:'创建讨论日期',reports:'我的讨论报告',report_comments:'报告留言',materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
+  if(kind==='reports')el('editForm').elements.body.value=store.reports.find(r=>r.meeting_id===parent&&r.owner===member)?.body||'';
   el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('editor').showModal();
 }
 async function save(e){
@@ -229,13 +247,14 @@ async function save(e){
     const kind=e.target.dataset.kind,parent=e.target.dataset.parent, f=new FormData(e.target);
     const row={id:crypto.randomUUID()};
     for(const key of ['title','body','url'])if(f.has(key))row[key]=String(f.get(key)).trim();
-    if(f.has('title')&&!row.title)throw Error('请填写名称');
-    if(['assignments','comments'].includes(kind)&&!row.body)throw Error('请填写内容');
+    if(kind==='meetings'){row.day=f.get('day');if(store.meetings.some(m=>m.day===row.day))throw Error('这一天已有讨论，请展开已有日期。')}
+    if(kind!=='meetings'&&f.has('title')&&!row.title)throw Error('请填写名称');
+    if(['assignments','comments','reports','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
     const file=f.get('file');
     if(f.has('file')){
       if(Boolean(file?.name)===Boolean(row.url))throw Error('请选择一个文件，或填写一个链接。');
       if(row.url&&!safeLink(row.url))throw Error('请使用 HTTP 或 HTTPS 链接');
-      if(file?.size>10*1024*1024)throw Error('文件超过 10 MB');
+      if(file?.size>50*1024*1024)throw Error('文件超过 50 MB');
       if(file?.name){
         row.file_name=file.name;
         if(shared){
@@ -247,7 +266,13 @@ async function save(e){
     if(kind==='assignments')row.due_at=new Date(f.get('due')+':00+08:00').toISOString();
     if(kind==='submissions')row.assignment_id=parent;
     if(kind==='comments')row.submission_id=parent;
-    if(shared)await checked(client.from(kind).insert(row));
+    if(kind==='reports')row.meeting_id=parent;
+    if(kind==='report_comments')row.report_id=parent;
+    const existing=kind==='reports'&&store.reports.find(r=>r.meeting_id===parent&&r.owner===member);
+    if(existing){
+      if(shared)await checked(client.from('reports').update({body:row.body}).eq('id',existing.id).select('id').single());
+      else await local(kind,'readwrite',s=>s.put({...existing,body:row.body}));
+    }else if(shared)await checked(client.from(kind).insert(row));
     else {
       row.owner=member;row.author='本机预览';row.created_at=new Date().toISOString();
       if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
@@ -282,10 +307,13 @@ el('space').addEventListener('click',e=>{
   expandPanel(panel,!(transitions.get(panel)?.opening??panel.open));
 });
 el('openplan').onclick=()=>{if(!el('plan').open)expandPanel(el('plan'),true);el('plan').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});el('plan').querySelector('summary').focus({preventScroll:true})};
+el('addMeeting').onclick=()=>form('meetings');
 el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
 el('space').onclick=async e=>{
   const d=e.target.dataset;
   try{
+    if(d.report)form('reports',d.report);
+    if(d.reply)form('report_comments',d.reply);
     if(d.submit)form('submissions',d.submit);
     if(d.comment)form('comments',d.comment);
     if(d.file){
