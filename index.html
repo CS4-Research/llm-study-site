@@ -155,6 +155,45 @@ button:active:not(:disabled){transform:translateY(1px)}
 .libraryTools:empty{display:none}.libraryTools .star{min-width:36px;min-height:36px}
 .meetingSheet .attendance{max-width:88px}.pageBody .taskState{line-height:1.65}
 }
+
+.meetingFrame{position:relative}
+.meetingFrame:has(>.removeItem) .meetingSheet>summary{padding-right:132px}
+.meetingFrame>.removeItem{position:absolute;right:14px;top:30px}
+.space .pageBody .removeItem{font-size:12px;line-height:1.5;padding:5px 7px;border-radius:5px;margin:0}
+.space .pageBody .removeItem:focus-visible{outline-offset:1px}
+.pageBody .record{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(18px,3vw,40px);margin:0;padding:20px 0;border:0}
+.pageBody .record+.record,.meetingBody>button+.record{border-top:1px solid var(--line);margin-top:12px}
+.recordInfo{min-width:0;align-self:start}.recordInfo>strong:first-child{font-size:18px}
+.recordInfo .fileLink{margin-block:6px;line-height:1.55}
+.recordInfo .recordActions{gap:6px;margin-top:10px}
+.recordInfo .recordActions:empty{display:none}
+.record .thread{margin:0;padding-left:clamp(14px,2vw,24px);border-color:#463c4e;min-width:0}
+.thread form{max-width:none;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 8px}
+.thread label{grid-column:1/-1;font-size:13px;color:#cbbfd4}
+.thread textarea{min-height:46px;padding:8px 10px;line-height:1.45}
+.thread form button[type=submit]{margin:0}
+.commentItem{padding-bottom:12px}.commentItem p{margin:2px 0;line-height:1.55}
+.objectTitle{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.meetingBody>.muted{border-top:1px solid var(--line);padding-top:12px;margin:0;font-size:13px}
+@media(max-width:740px){
+.pageBody .record{grid-template-columns:1fr;gap:14px;padding:16px 0}
+.record .thread{margin-left:0;padding-left:12px}
+.meetingFrame .meetingSheet>summary{grid-template-columns:43px minmax(0,1fr) 10px;gap:5px 12px;align-items:start}
+.meetingFrame .calendar{grid-row:1/3}.meetingFrame .attendance{grid-column:2;grid-row:2;width:max-content}
+.meetingFrame .meetingSheet>summary::after{grid-column:3;grid-row:1;align-self:center}
+.meetingFrame:has(>.removeItem) .meetingSheet>summary{padding-right:92px}
+.meetingFrame>.removeItem{top:14px;right:6px}
+.meetingName{min-width:0}.meetingBody .record:first-child{padding-top:0}
+}
+@media(max-width:460px){
+.meetingFrame:has(>.removeItem) .meetingSheet>summary{padding-right:14px}
+.meetingFrame .meetingName{display:contents}
+.meetingFrame .meetingName small{grid-column:2/4;grid-row:1;min-height:28px;align-content:center;padding-right:78px}
+.meetingFrame .meetingName strong{grid-column:2/4;grid-row:2}
+.meetingFrame .attendance{grid-column:2;grid-row:3;margin-top:3px}
+.meetingFrame .meetingSheet>summary::after{grid-row:3}
+}
+@media(min-width:741px){.meetingBody>.record:first-child{padding-top:4px}.meetingBody>.record:last-child{padding-bottom:4px}}
 </style>
 </head>
 <body>
@@ -438,11 +477,11 @@ function render(){
     const my=subs.filter(s=>s.owner===member);
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
     return `<article class="taskSheet">
-      <header class="taskHeader"><div><h3>${escapeHTML(a.title)}</h3><div class="deadline">截止 · ${clock(a.due_at)} 北京时间</div></div><strong class="taskState">${status}</strong></header>
+      <header class="taskHeader"><div><div class="objectTitle"><h3>${escapeHTML(a.title)}</h3>${removeButton('assignments',a)}</div><div class="deadline">截止 · ${clock(a.due_at)} 北京时间</div></div><strong class="taskState">${status}</strong></header>
       <p class="taskBody">${escapeHTML(a.body)}</p>
-      <div class="recordActions"><button data-submit="${a.id}">提交版本</button>${removeButton('assignments',a)}</div>
+      <div class="recordActions"><button data-submit="${a.id}">提交版本</button></div>
       <details data-assignment="${a.id}" ${expanded.has(a.id)?'open':''}><summary>可见提交（${subs.length}）</summary>
-      ${subs.map(sub=>`<div class="record">${meta(sub)}<strong class="timing">${sub.late?'迟交':'准时'}</strong>${asset(sub)}${sub.body?'<p>'+escapeHTML(sub.body)+'</p>':''}${commentThread('comments','submission_id',sub.id)}${removeButton('submissions',sub)}</div>`).join('')}
+      ${subs.map(sub=>`<div class="record"><div class="recordInfo">${meta(sub)}<strong class="timing">${sub.late?'迟交':'准时'}</strong>${asset(sub)}${sub.body?'<p>'+escapeHTML(sub.body)+'</p>':''}<div class="recordActions">${removeButton('submissions',sub)}</div></div>${commentThread('comments','submission_id',sub.id)}</div>`).join('')}
       </details></article>`;
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
   renderMeetings();
@@ -472,7 +511,7 @@ function saveProgress(){
 const drafts=new Map(),sending=new Set();
 function commentThread(kind,foreignKey,id){
   const rows=store[kind].filter(c=>c[foreignKey]===id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
-  const messages=rows.map(c=>'<p><strong>'+escapeHTML(c.author)+'</strong> · '+escapeHTML(c.body)+removeButton(kind,c)+'</p>').join('');
+  const messages=rows.map(c=>'<div class="commentItem"><div class="objectTitle"><strong>'+escapeHTML(c.author)+'</strong>'+removeButton(kind,c)+'</div><p>'+escapeHTML(c.body)+'</p></div>').join('');
   const form=member?'<form data-thread="'+id+'" data-kind="'+kind+'"><label for="note-'+id+'">留言</label><textarea id="note-'+id+'" rows="2" maxlength="30000" required '+(sending.has(id)?'disabled':'')+'>'+escapeHTML(drafts.get(id)||'')+'</textarea><button type="submit" '+(sending.has(id)?'disabled':'')+'>发送</button></form>':'';
   return '<div class="thread">'+messages+form+'</div>';
 }
@@ -502,15 +541,19 @@ function renderMeetings(){
     const mine=entries.find(r=>r.owner===member);
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
-      return '<div class="record"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+commentThread('report_comments','report_id',r.id)+removeButton('reports',r)+'</div>';
+      return `<div class="record"><div class="recordInfo"><strong>${escapeHTML(r.author)}</strong>${asset(r)}
+        ${r.body?'<p>'+escapeHTML(r.body)+'</p>':''}
+        <div class="recordActions">${r===mine?'<button data-report="'+m.id+'">更新报告文件</button>':''}${removeButton('reports',r)}</div></div>
+        ${commentThread('report_comments','report_id',r.id)}</div>`;
+
     }).join('');
     const [year,month,day]=m.day.split('-');
-    return `<details class="meetingSheet" data-meeting="${m.id}" ${opened.has(m.id)?'open':''}>
+    return `<div class="meetingFrame"><details class="meetingSheet" data-meeting="${m.id}" ${opened.has(m.id)?'open':''}>
       <summary><time datetime="${m.day}" class="calendar"><small>${Number(month)} 月</small><b>${day}</b></time>
       <div class="meetingName"><small>${m.title?m.day:year+' 年'}</small><strong>${escapeHTML(m.title||Number(month)+' 月 '+Number(day)+' 日讨论')}</strong></div>
       <div class="attendance"><small>${entries.length} / ${teamRows.length||4} 已提交</small><progress value="${entries.length}" max="${teamRows.length||4}"></progress></div></summary>
-      <div class="meetingBody"><div class="recordActions"><button data-report="${m.id}">${mine?'更新报告文件':'上传我的报告'}</button>${removeButton('meetings',m)}</div>
-      ${cards}${missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':''}</div></details>`;
+      <div class="meetingBody">${!mine?'<button data-report="'+m.id+'">上传我的报告</button>':''}
+      ${cards}${missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':''}</div></details>${removeButton('meetings',m)}</div>`;
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
 const reportFileField='<label class="dropZone"><strong>选择讨论报告，或拖放到这里</strong><small>单个文件最大 50 MB</small><input name="file" type="file" required aria-label="上传讨论报告"></label>';
