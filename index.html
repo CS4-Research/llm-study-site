@@ -32,6 +32,54 @@ body:has(.space:target) .cover { display:none }
 .wrap{max-width:1180px;margin:auto}.spacehead,.row,.progressHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.spacehead{min-height:72px;border-bottom:1px solid #35323e}.spacehead .brand{margin-right:auto}.spacehead span#mode,.muted,.space summary span,.meta{color:#b7afc5;font-size:.89rem}
 .space h2{font-size:clamp(38px,5vw,66px);letter-spacing:-.06em;margin:36px 0 24px}.space h3,dialog h3{margin:0;font-weight:550;font-size:1.45rem}.progressCard,.panel{border:1px solid #423c4b;border-radius:18px;padding:clamp(19px,2.7vw,32px)}.progressCard{background:linear-gradient(115deg,#342b42,#282432 60%,#382d38)}.progressHead small{color:#c9b1ed;letter-spacing:.14em}.progressHead strong{font:italic 2rem Georgia;color:#ebd8f8}.progressCard progress{display:block;width:100%;height:7px;border:0;background:#514958;border-radius:20px;margin:20px 0;accent-color:#d5b7f4}.progressCard progress::-webkit-progress-bar{background:#514958;border-radius:20px}.progressCard progress::-webkit-progress-value{background:linear-gradient(90deg,#b99cdf,#efc3bc);border-radius:20px}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 30px}.panel{background:#211f2a;min-width:0;min-height:215px}.space button,dialog button{background:#393241;color:#f3eaf9;border:1px solid #5a4d62;border-radius:20px;font:inherit;font-size:.92rem;padding:8px 15px;cursor:pointer}.space button:hover,dialog button:hover{background:#4b4057}button:disabled{opacity:.55}.space details{border-top:1px solid #403b49;padding:17px 0}.space summary{cursor:pointer;font-weight:550}.space summary span{font-weight:400;margin-left:12px}.entry,.module label{display:block;padding:12px 0;border-top:1px solid #393440;overflow-wrap:anywhere}.entry a,.space a:not(.brand){color:#dfc8fa}.entry button{margin:6px 6px 0 0}.module input{accent-color:#d5b6ee}.module label small{display:block;color:#b9b0c4;margin:4px 0 0 25px}.empty{padding:16px 0;color:#bbb1c7}dialog{background:#25212e;color:#f6f0f8;width:min(460px,90vw);border:1px solid #564b60;border-radius:18px;padding:25px}dialog::backdrop{background:#0e0d17bd}dialog label{display:grid;gap:6px;margin:15px 0}dialog input,dialog textarea,dialog select{width:100%;padding:10px;background:#181620;border:1px solid #665b70;color:#f7efff;font:inherit;border-radius:7px}dialog input[type=file]{font-size:.85rem}.space button:focus-visible,summary:focus-visible{outline:2px solid #d4b8ed}.space #notice{position:sticky;bottom:12px;background:#362f43;border-radius:10px;padding:12px}.space #notice:empty{display:none}#formError{color:#ffc4c4}@media(max-width:750px){.columns{grid-template-columns:1fr}.spacehead{flex-wrap:wrap}.progressCard .row{align-items:flex-start}.space summary span{display:block;margin:5px 0 0 20px}}
+#editor {
+  width:min(540px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); padding:0;
+  border:1px solid #504958; border-radius:21px; background:#1c1b24; color:#f4eff6;
+  box-shadow:0 32px 100px #05040b88, inset 0 1px #ffffff0b;
+}
+#editor::backdrop {background:#0b0a13bb;backdrop-filter:blur(6px)}
+#editForm {display:flex;flex-direction:column;max-height:calc(100dvh - 44px)}
+.editorHead {position:relative;isolation:isolate;overflow:hidden;padding:28px 32px 23px;border-bottom:1px solid #ffffff12;background:linear-gradient(115deg,#2c2636,#24212d 65%,#342638);flex:none}
+.editorHead::after {content:"";position:absolute;z-index:-1;width:220px;height:200px;right:-30px;top:-98px;background:repeating-radial-gradient(ellipse at center,transparent 0 5px,#dcbbef44 5.5px 6.15px,transparent 6.7px 9px);border-radius:50%;transform:rotate(-26deg) skew(-22deg);mask-image:linear-gradient(110deg,transparent,#000)}
+.editorHead .brand {font-size:12px;letter-spacing:.08em;color:#d0c3d8;margin-bottom:12px}.editorHead .mark {width:20px;height:18px}
+#dialogTitle {font-size:clamp(23px,4vw,29px);letter-spacing:-.035em;line-height:1.2}
+#closeDialog {position:absolute;right:18px;top:18px;width:34px;height:34px;padding:0;border:0;background:#211e2bc9;color:#d5c9df;font-size:23px;line-height:1}
+#fields {overflow:auto;padding:21px 32px 25px;display:grid;gap:19px;min-height:0}
+#fields label {margin:0;gap:7px;font-size:14px;color:#d7cedd;font-weight:550}
+#fields input:not([type=file]),#fields textarea {border:1px solid #494353;border-radius:9px;background:#15151d;color:#f8f3fc;line-height:1.45;padding:11px 13px;font-size:16px;font-weight:400;min-width:0;transition:border-color .16s,box-shadow .16s}
+#fields textarea {min-height:96px;resize:vertical}
+#fields :is(input,textarea):focus-visible {outline:0;border-color:#ba9bd3;box-shadow:0 0 0 3px #aa83cc24}
+#fields ::placeholder {color:#9b90a4}
+.editorFoot {padding:15px 32px;display:flex;align-items:center;justify-content:flex-end;gap:9px;border-top:1px solid #ffffff13;background:#23212b;flex:none}
+.editorFoot button {border-radius:9px;padding:9px 17px;font-size:14px}
+#cancelEdit {background:transparent;color:#d1c7da;border-color:transparent}
+#save {background:#e2cfec;color:#251831;font-weight:650;border-color:#e8d9ef}
+#save:hover {background:#eee1fa}
+#save:disabled::before {content:"";display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:7px;animation:turn .7s linear infinite}
+#formError {margin:0;padding:0 32px 12px;font-size:14px}#formError:empty{display:none}
+.sourceSwitch {display:inline-flex;justify-self:start;padding:3px;border-radius:9px;background:#13121b;gap:2px}
+.sourceSwitch button {padding:6px 16px;border:0;border-radius:7px;background:transparent;color:#b3a8bf;font-size:14px}
+.sourceSwitch button[aria-pressed=true]{color:#f5effa;background:#403747}
+#fields .dropZone {position:relative;display:grid;place-items:center;text-align:center;min-height:104px;border:1px dashed #736280;border-radius:12px;background:linear-gradient(115deg,#292432,#24212d);padding:17px;cursor:pointer;overflow:hidden}
+.dropZone input {position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.dropZone:focus-within,.dropZone.dragging {outline:2px solid #ccaddd;outline-offset:2px}
+.dropZone strong {overflow-wrap:anywhere}.dropZone small{font-size:13px;color:#b6a9c3;font-weight:400}
+#fields [hidden]{display:none}
+.space button,dialog button {transition:background-color .16s,transform .16s,border-color .16s}
+button:active:not(:disabled){transform:translateY(1px)}
+.space .removeItem{background:transparent;border-color:transparent;color:#baacbe;font-size:13px}.space .removeItem:hover{color:#f4c1c7;background:#38282e}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes mistIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #editor[open]{animation:modalIn .22s cubic-bezier(.2,.8,.25,1)}
+ #editor[open]::backdrop{animation:mistIn .2s both}
+ #editor.leaving[open]{animation:modalIn .15s ease-in reverse both}
+ #editor.leaving::backdrop{animation:mistIn .15s reverse both}
+ #fields .dropZone:not([hidden]),#fields .linkField:not([hidden]),.space #notice:not(:empty){animation:mistIn .16s}
+}
+@media(max-width:560px){.editorHead{padding:23px 20px 19px}#fields{padding:18px 20px 20px;gap:15px}.editorFoot{padding:12px 20px}#formError{padding-inline:20px}}
+@media(prefers-reduced-motion:reduce){#save:disabled::before{animation:none}.space button,dialog button,#fields input,#fields textarea{transition:none}}
 </style>
 </head>
 <body>
@@ -61,7 +109,11 @@ body:has(.space:target) .cover { display:none }
 <details><summary>参考课程 <span>主线与辅助教材</span></summary><div id="courses"></div></details>
 <p id="notice" role="status"></p>
 </div></main>
-<dialog id="editor"><form id="editForm"><div class="row"><h3 id="dialogTitle"></h3><button type="button" id="closeDialog" aria-label="关闭">×</button></div><div id="fields"></div><p id="formError" role="alert"></p><button type="submit" id="save">保存</button></form></dialog>
+<dialog id="editor" aria-labelledby="dialogTitle"><form id="editForm">
+<header class="editorHead"><div class="brand"><span class="mark" aria-hidden="true"></span>CS4 Research</div><h3 id="dialogTitle"></h3><button type="button" id="closeDialog" aria-label="关闭">×</button></header>
+<div id="fields"></div><p id="formError" role="alert"></p>
+<footer class="editorFoot"><button type="button" id="cancelEdit">取消</button><button type="submit" id="save">保存</button></footer>
+</form></dialog>
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -278,15 +330,49 @@ function renderMeetings(){
     return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'修改我的报告':'写我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
-const fileInput='<label>文件（最多 50 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
+const fileInput=`<div class="sourceSwitch" role="group" aria-label="提交方式"><button type="button" data-source="file" aria-pressed="true">上传文件</button><button type="button" data-source="url" aria-pressed="false">分享链接</button></div>
+<label class="dropZone"><strong>选择文件，或拖放到这里</strong><small>单个文件最大 50 MB</small><input name="file" type="file" aria-label="选择文件"></label>
+<label class="linkField" hidden>链接地址<input name="url" type="url" placeholder="https://" disabled></label>`;
+const actions={assignments:'发布作业',materials:'分享资料',reports:'保存报告',submissions:'提交版本',meetings:'创建讨论',comments:'发送评论',report_comments:'发表留言'};
+function setupAttachment(){
+  const f=el('editForm').elements, zone=el('fields').querySelector('.dropZone');
+  if(!zone)return;
+  const showFile=()=>{
+    const chosen=f.file.files[0];
+    zone.querySelector('strong').textContent=chosen?chosen.name:'选择文件，或拖放到这里';
+    zone.querySelector('small').textContent=chosen?(chosen.size/1048576).toFixed(2)+' MB · 点击更换':'单个文件最大 50 MB';
+  };
+  f.file.onchange=showFile;
+  zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging')};
+  zone.ondragleave=()=>zone.classList.remove('dragging');
+  zone.ondrop=e=>{
+    e.preventDefault();zone.classList.remove('dragging');
+    if(e.dataTransfer.files.length!==1){el('formError').textContent='请选择一个文件';return}
+    f.file.files=e.dataTransfer.files;showFile();el('formError').textContent='';
+  };
+  el('fields').querySelectorAll('[data-source]').forEach(button=>button.onclick=()=>{
+    const useFile=button.dataset.source==='file';
+    zone.hidden=f.file.disabled=!useFile;
+    f.url.closest('label').hidden=f.url.disabled=useFile;
+    for(const tab of el('fields').querySelectorAll('[data-source]'))tab.setAttribute('aria-pressed',String(tab===button));
+    el('formError').textContent='';
+  });
+}
+async function dismissEditor(){
+  const dialog=el('editor');
+  if(!dialog.open||dialog.classList.contains('leaving'))return;
+  dialog.classList.add('leaving');
+  if(!reduced.matches)await new Promise(r=>setTimeout(r,150));
+  dialog.close();dialog.classList.remove('leaving');
+}
 function form(kind,parent){
-  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
+  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" placeholder="例如：实现字符级 Bigram 模型" required maxlength="160"></label><label>作业要求<textarea name="body" placeholder="写下任务目标、提交内容和验收要求…" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
   el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={meetings:'创建讨论日期',reports:'我的讨论报告',report_comments:'报告留言',materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
   if(kind==='reports')el('editForm').elements.body.value=store.reports.find(r=>r.meeting_id===parent&&r.owner===member)?.body||'';
-  el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('editor').showModal();
+  el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('save').textContent=actions[kind];setupAttachment();el('editor').showModal();
 }
 async function save(e){
-  e.preventDefault();if(el('save').disabled)return;el('save').disabled=true;
+  e.preventDefault();if(el('save').disabled||el('editor').classList.contains('leaving'))return;el('save').disabled=true;el('closeDialog').disabled=el('cancelEdit').disabled=true;el('save').textContent='正在保存';
   try{
     const kind=e.target.dataset.kind,parent=e.target.dataset.parent, f=new FormData(e.target);
     const row={id:crypto.randomUUID()};
@@ -295,7 +381,7 @@ async function save(e){
     if(kind!=='meetings'&&f.has('title')&&!row.title)throw Error('请填写名称');
     if(['assignments','comments','reports','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
     const file=f.get('file');
-    if(f.has('file')){
+    if(['materials','submissions'].includes(kind)){
       if(Boolean(file?.name)===Boolean(row.url))throw Error('请选择一个文件，或填写一个链接。');
       if(row.url&&!safeLink(row.url))throw Error('请使用 HTTP 或 HTTPS 链接');
       if(file?.size>50*1024*1024)throw Error('文件超过 50 MB');
@@ -322,11 +408,12 @@ async function save(e){
       if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
       await local(kind,'readwrite',s=>s.add(row));
     }
-    el('editor').close();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
+    await dismissEditor();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
   }catch(err){(el('editor').open?el('formError'):el('notice')).textContent=err.message}
-  finally{el('save').disabled=false}
+  finally{el('save').disabled=el('closeDialog').disabled=el('cancelEdit').disabled=false;el('save').textContent=actions[e.target.dataset.kind]}
 }
-el('editForm').onsubmit=save;el('closeDialog').onclick=()=>el('editor').close();
+el('editForm').onsubmit=save;el('closeDialog').onclick=el('cancelEdit').onclick=dismissEditor;
+el('editor').oncancel=e=>{e.preventDefault();if(!el('save').disabled)dismissEditor()};
 const transitions=new WeakMap();
 function expandPanel(panel, opening){
   const previous=transitions.get(panel);
