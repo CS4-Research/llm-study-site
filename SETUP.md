@@ -2,7 +2,7 @@
 直接打开 index.html 可体验本机模式。记录和文件存入当前浏览器的 IndexedDB。该模式没有成员身份，不能用于正式收作业。切换共享模式后，从空的小组数据开始，本机预览数据仍留在原浏览器。
 
 ## 连接共享后台
-1. 在小组管理的 Supabase 项目中依次运行 setup.sql、discussions.sql、deletion.sql 和 report-files.sql（全新数据库，执行一次）。开启 Data API，暴露 public schema。
+1. 在小组管理的 Supabase 项目中依次运行 setup.sql、discussions.sql、deletion.sql、report-files.sql 和 material-stars.sql（全新数据库，执行一次）。开启 Data API，暴露 public schema。
 2. 在 GitHub 建立 OAuth App，将 Supabase GitHub provider 面板给出的回调地址填入 GitHub。将 OAuth Client ID 与 Secret 配到 Supabase 的 GitHub provider，启用该登录方式。
 3. 在 Supabase 的 Authentication URL Configuration 中，将正式 Pages 地址（包含仓库路径和尾斜杠）设为 Site URL 和允许的 Redirect URL。
 4. 通过 GitHub 用户 API 或账号资料核实四位成员的数字 ID。在 SQL Editor 添加名单。一行一个成员，将负责发布作业的成员设为 true。使用成员愿意在公开资料旁显示的署名。

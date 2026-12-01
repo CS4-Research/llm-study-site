@@ -112,6 +112,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .thread textarea{width:100%;resize:vertical;background:#1d1b25;border:1px solid #514958;border-radius:8px;color:inherit;padding:12px;font:inherit}
 .thread button[type=submit]{justify-self:start;border-radius:7px}
 @media(prefers-reduced-motion:no-preference){[data-page]:not([hidden]){animation:pageIn .22s ease-out}@keyframes pageIn{from{opacity:0;transform:translateY(5px)}}#navigation[open]{animation:drawerIn .23s ease-out}@keyframes drawerIn{from{transform:translateX(-100%)}}}
+.overview{display:grid;gap:24px}.overview article{padding:clamp(18px,3vw,30px);border:1px solid #443d4c;background:#201e29;border-radius:16px;min-width:0}.overview header,.materialHead{display:flex;align-items:center;justify-content:space-between;gap:14px}.overview header{margin-bottom:16px}.overview header a{font-size:.88rem;white-space:nowrap}.overview a{text-underline-offset:4px}.overview .entry>a{font-weight:550}.overview .meta{margin-top:6px}.space button.star{font-size:1.45rem;line-height:1;border:0;padding:8px;background:transparent;color:#bdacc9}.space button.star[aria-pressed=true]{color:#e9cb91}.materialHead strong{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -125,10 +126,15 @@ button:active:not(:disabled){transform:translateY(1px)}
 <div class="wrap">
 <header class="spacehead"><button id="menu" aria-label="打开栏目导航" aria-haspopup="dialog" aria-controls="navigation">☰</button><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
 <dialog id="navigation" aria-label="栏目导航"><div class="navHead">学习空间<button id="closeNav" aria-label="关闭导航">×</button></div><nav>
-<a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
+<a href="#space/overview">学习概览</a><a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
 </nav></dialog>
 <h2 id="pageTitle" tabindex="-1">我的学习</h2>
-<div data-page="learning">
+<div data-page="overview" class="overview">
+<article><header><h3>作业</h3><a href="#space/assignments">全部作业 →</a></header><div id="upcoming"></div></article>
+<article><header><h3>近期讨论报告</h3><a href="#space/reports">全部讨论 →</a></header><div id="recent"></div></article>
+<article><header><h3>星标资料</h3><a href="#space/materials">全部资料 →</a></header><div id="featured"></div></article>
+</div>
+<div data-page="learning" hidden>
 <article class="progressCard">
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
@@ -340,11 +346,44 @@ function renderProgress(){
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
   if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
 }
+function materialEntry(row){
+  const label=row.starred?'取消星标':'添加星标';
+  const star=member?'<button class="star" data-star="'+row.id+'" aria-pressed="'+Boolean(row.starred)+'" aria-label="'+label+'：'+escapeHTML(row.title)+'" title="'+label+'">'+(row.starred?'★':'☆')+'</button>':'';
+  return '<div class="entry"><div class="materialHead"><strong>'+escapeHTML(row.title)+'</strong>'+star+'</div>'+meta(row)+asset(row)+removeButton('materials',row)+'</div>';
+}
+let overviewTimer;
+function renderOverview(){
+  const now=Date.now(),dayMs=86400000;
+  const today=Date.parse(new Date(now+8*3600000).toISOString().slice(0,10));
+  const due=store.assignments.filter(a=>Date.parse(a.due_at)>now).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at));
+  const recent=store.meetings.filter(m=>Math.abs(Date.parse(m.day)-today)<=14*dayMs)
+    .sort((a,b)=>Math.abs(Date.parse(a.day)-today)-Math.abs(Date.parse(b.day)-today)||b.day.localeCompare(a.day));
+  const link=(page,id,title,info)=>'<div class="entry"><a href="#space/'+page+'/'+id+'">'+escapeHTML(title)+'</a><div class="meta">'+escapeHTML(info)+'</div></div>';
+  const empty=msg=>'<div class="empty">'+msg+'</div>';
+  el('upcoming').innerHTML=due.map(a=>link('assignments',a.id,a.title,'截止 '+clock(a.due_at)+' 北京时间')).join('')||empty(member?'暂无未截止的作业':'成员登录后可查看作业');
+  el('recent').innerHTML=recent.map(m=>link('reports',m.id,m.title||m.day,(m.title?m.day+' · ':'')+store.reports.filter(r=>r.meeting_id===m.id).length+' / '+(teamRows.length||4)+' 已提交')).join('')||empty(member?'近期没有讨论安排':'成员登录后可查看讨论报告');
+  el('featured').innerHTML=store.materials.filter(r=>r.starred).sort(latestFirst).map(materialEntry).join('')||empty('暂无星标资料');
+  clearTimeout(overviewTimer);
+  const midnight=today+dayMs-8*3600000;
+  overviewTimer=setTimeout(renderOverview,Math.max(1,Math.min(midnight,due.length?Date.parse(due[0].due_at):Infinity)-now+1));
+}
+async function setStar(button){
+  const row=store.materials.find(r=>r.id===button.dataset.star);
+  if(!row||!member)return;
+  button.disabled=true;
+  try{
+    const starred=button.getAttribute('aria-pressed')!=='true';
+    if(shared)await checked(client.from('materials').update({starred}).eq('id',row.id).select('id').single());
+    else await local('materials','readwrite',s=>s.put({...row,starred}));
+    await refresh();
+  }finally{button.disabled=false}
+}
 function render(){
   const editing=document.activeElement?.closest('[data-thread] textarea');
   const selection=editing&&[editing.id,editing.selectionStart,editing.selectionEnd];
   const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
-  el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+removeButton('materials',r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
+  renderOverview();
+  el('materials').innerHTML=store.materials.slice().sort(latestFirst).map(materialEntry).join('')||'<div class="empty">还没有上传资料</div>';
   el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
@@ -534,6 +573,7 @@ el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('
 el('space').onclick=async e=>{
   const d=e.target.dataset;
   try{
+    if(d.star)await setStar(e.target);
     if(d.remove)await removeItem(d.remove,d.item);
     if(d.report)form('reports',d.report);
     if(d.reply)form('report_comments',d.reply);
@@ -557,6 +597,13 @@ el('reset').onclick=()=>{
 el('road').innerHTML=stages.map(([name,desc])=>'<div class="entry"><strong>'+name+'</strong><p>'+desc+'</p></div>').join('');
 el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry">'+tag+' · <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
 const navigation=el('navigation');
+function showTarget(){
+  const [,page,id]=location.hash.split('/');
+  if(!id||!['reports','assignments'].includes(page))return;
+  const key=page==='reports'?'meeting':'assignment';
+  const target=[...document.querySelectorAll('[data-'+key+']')].find(d=>d.dataset[key]===id);
+  if(target){target.open=true;target.scrollIntoView({block:'start'})}
+}
 function route(){
   const active=/^#space(?:\/|$)/.test(location.hash);
   el('space').classList.toggle('active',active);
@@ -570,7 +617,7 @@ function route(){
     else a.removeAttribute('aria-current');
   });
   window.scrollTo(0,0);
-  el('pageTitle').focus({preventScroll:true});
+  el('pageTitle').focus({preventScroll:true});showTarget();
 }
 async function closeNav(){
   if(!navigation.open)return;
@@ -600,7 +647,7 @@ async function start(){
     el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
     if(session&&!location.hash)location.hash='space';
   }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
-  await loadProgress();await refresh();ready=true;
+  await loadProgress();await refresh();ready=true;showTarget();
   if(shared&&member)cleanupFiles().catch(()=>say('附件清理待重试'));
 }
 setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash.startsWith('#space'))refresh().catch(err=>say('同步失败：'+err.message))},15000);
