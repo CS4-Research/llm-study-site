@@ -113,6 +113,48 @@ button:active:not(:disabled){transform:translateY(1px)}
 .thread button[type=submit]{justify-self:start;border-radius:7px}
 @media(prefers-reduced-motion:no-preference){[data-page]:not([hidden]){animation:pageIn .22s ease-out}@keyframes pageIn{from{opacity:0;transform:translateY(5px)}}#navigation[open]{animation:drawerIn .23s ease-out}@keyframes drawerIn{from{transform:translateX(-100%)}}}
 .overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:28px}.overview article:last-child{grid-column:1/-1}@media(max-width:750px){.overview{grid-template-columns:1fr}}.overview article{padding:clamp(18px,3vw,30px);border:1px solid #443d4c;background:#201e29;border-radius:16px;min-width:0}.overview header,.materialHead{display:flex;align-items:center;justify-content:space-between;gap:14px}.overview header{margin-bottom:16px}.overview header a{font-size:.88rem;white-space:nowrap}.overview a{text-underline-offset:4px}.overview .entry>a{font-weight:550}.overview .meta{margin-top:6px}.space button.star{font-size:1.45rem;line-height:1;border:0;padding:8px;background:transparent;color:#bdacc9}.space button.star[aria-pressed=true]{color:#e9cb91}.materialHead strong{overflow-wrap:anywhere}
+
+.pageHeading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#pageAction button{background:#e3cfee;color:#281e30;border:0;border-radius:8px;padding:11px 17px;font-weight:600;white-space:nowrap}
+#pageAction button:hover{background:#f2e5fa}
+.pageBody{--line:#49414f;--surface:#22202a;--secondary:#c1b7cc;overflow-wrap:anywhere}
+.pageBody .empty{display:grid;place-items:center;min-height:150px;border:1px dashed var(--line);border-radius:12px;background:#211e27}
+#meetings,#assignments{display:grid;gap:16px}
+.space .meetingSheet,.taskSheet,#materials:not(:has(.empty)){padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.meetingSheet>summary{display:grid;grid-template-columns:54px minmax(0,1fr) auto 12px;align-items:center;gap:18px;padding:18px 24px;list-style:none}
+.meetingSheet>summary::-webkit-details-marker{display:none}
+.meetingSheet>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid #d0bdde;border-bottom:1.5px solid #d0bdde;transform:rotate(45deg);transition:transform .2s}
+.meetingSheet[open]>summary::after{transform:rotate(225deg)}
+.calendar{display:grid;text-align:center;align-content:center;min-height:58px;border-radius:9px;border:1px solid #594861;background:#352b3e;color:#ecdaf7}
+.calendar small,.meetingName small,.attendance small{font-size:12px;font-weight:500;letter-spacing:.03em}
+.calendar b{font:24px/1.15 Georgia,serif}.meetingName,.attendance{display:grid;gap:5px}
+.meetingName strong,.libraryTitle strong{font-size:18px;line-height:1.45}.meetingName small,.attendance small{color:var(--secondary)}
+.attendance progress{width:100%;height:4px;accent-color:#c7a2db}
+.meetingBody,.taskHeader,.taskBody,.taskSheet>.recordActions,.taskSheet>details{padding-inline:24px}
+.meetingBody{border-top:1px solid var(--line);padding-block:18px}
+.recordActions,.libraryTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pageBody button[data-submit],.pageBody button[data-report]{border-radius:7px;background:#39303f}
+.record{margin-top:18px;border-top:1px solid var(--line);padding:20px 0 4px}
+.record>strong:first-child{font-size:18px}.record .timing{display:block;margin-block:7px}
+.taskHeader{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding-top:22px}
+.deadline,.libraryMeta .meta{color:var(--secondary);font-size:13px;line-height:1.6;font-variant-numeric:tabular-nums}
+.deadline{margin-top:8px}.taskState{color:#e2c9ad;font-size:13px;line-height:1.5}
+.taskBody,.record p{white-space:pre-wrap}.taskSheet>.recordActions{margin:18px 0}
+.space .taskSheet>details{padding:15px 24px}.taskSheet summary{color:#dccee6}
+.libraryRow{display:grid;grid-template-columns:52px minmax(0,1.4fr) minmax(120px,.7fr) auto;align-items:center;gap:18px;padding:18px 22px}
+.libraryRow+.libraryRow{border-top:1px solid var(--line)}
+.fileType{display:grid;place-items:center;width:48px;height:52px;border-radius:6px;background:#332c3d;color:#dfc5ef;font:600 11px/1 system-ui;letter-spacing:.04em}
+.libraryTitle{min-width:0}.libraryTitle .fileLink{font-size:14px}.libraryTools{justify-content:flex-end}.record .thread{margin-top:16px}
+@media(max-width:700px){.libraryRow{grid-template-columns:44px minmax(0,1fr) auto;gap:5px 12px;padding:16px}.fileType{width:40px;height:46px;grid-row:1/3}.libraryMeta{grid-column:2}.libraryTools{grid-column:3;grid-row:1/3;flex-direction:column;gap:0}.meetingSheet>summary{padding:14px;gap:10px;grid-template-columns:46px minmax(0,1fr) auto 8px}.taskHeader,.taskBody,.taskSheet>.recordActions,.meetingBody{padding-inline:16px}.taskHeader{flex-wrap:wrap}.pageHeading h2{font-size:clamp(32px,7vw,46px)}}
+.libraryTitle>a{display:block;width:fit-content;margin-top:5px;font-size:.9rem;text-underline-offset:3px}
+.libraryTitle .fileLink{margin-top:4px;line-height:1.5}
+@media(max-width:700px){
+.libraryRow{grid-template-columns:40px minmax(0,1fr);gap:6px 12px}
+.libraryRow .fileType{align-self:start}
+.libraryRow .libraryTools{grid-column:2;grid-row:auto;flex-direction:row;align-items:center;justify-content:start;gap:8px}
+.libraryTools:empty{display:none}.libraryTools .star{min-width:36px;min-height:36px}
+.meetingSheet .attendance{max-width:88px}.pageBody .taskState{line-height:1.65}
+}
 </style>
 </head>
 <body>
@@ -128,7 +170,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 <dialog id="navigation" aria-label="栏目导航"><div class="navHead">学习空间<button id="closeNav" aria-label="关闭导航">×</button></div><nav>
 <a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
 </nav></dialog>
-<h2 id="pageTitle" tabindex="-1">我的学习</h2>
+<div class="pageHeading"><h2 id="pageTitle" tabindex="-1">我的学习</h2><div id="pageAction"><button data-action-page="materials" id="addMaterial" hidden disabled>上传资料</button><button data-action-page="assignments" id="addTask" hidden disabled>发布作业</button><button data-action-page="reports" id="addMeeting" hidden disabled>创建讨论日期</button></div></div>
 <div data-page="learning">
 <article class="progressCard">
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
@@ -144,9 +186,9 @@ button:active:not(:disabled){transform:translateY(1px)}
 <details><summary>参考课程</summary><div id="courses"></div></details>
 </div>
 <div data-page="checklist" hidden><a class="back" href="#space/learning">← 我的学习</a><details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><div id="modules"></div><button id="reset">重置我的进度</button></details></div>
-<article data-page="reports" class="pageBody" hidden><div class="pageActions"><button id="addMeeting" disabled>创建讨论日期</button></div><div id="meetings"></div></article>
-<article data-page="assignments" class="pageBody" hidden><div class="pageActions"><button id="addTask" disabled>发布作业</button></div><div id="assignments"></div></article>
-<article data-page="materials" class="pageBody" hidden><div class="pageActions"><button id="addMaterial" disabled>上传资料</button></div><div id="materials"></div></article>
+<article data-page="reports" class="pageBody" hidden><div id="meetings"></div></article>
+<article data-page="assignments" class="pageBody" hidden><div id="assignments"></div></article>
+<article data-page="materials" class="pageBody" hidden><div id="materials"></div></article>
 <p id="notice" role="status"></p>
 </div></main>
 <dialog id="editor" aria-labelledby="dialogTitle"><form id="editForm">
@@ -349,7 +391,14 @@ function renderProgress(){
 function materialEntry(row){
   const label=row.starred?'取消星标':'添加星标';
   const star=member?'<button class="star" data-star="'+row.id+'" aria-pressed="'+Boolean(row.starred)+'" aria-label="'+label+'：'+escapeHTML(row.title)+'" title="'+label+'">'+(row.starred?'★':'☆')+'</button>':'';
-  return '<div class="entry" data-material="'+row.id+'"><div class="materialHead"><strong>'+escapeHTML(row.title)+'</strong>'+star+'</div>'+meta(row)+asset(row)+removeButton('materials',row)+'</div>';
+  const suffix=row.file_name?.match(/\.([a-z0-9]{1,5})$/i)?.[1];
+  const type=row.url?'LINK':suffix?.toUpperCase()||'FILE';
+  return `<div class="libraryRow" data-material="${row.id}">
+    <span class="fileType">${type}</span>
+    <div class="libraryTitle"><strong>${escapeHTML(row.title)}</strong>${asset(row)}</div>
+    <div class="libraryMeta">${meta(row)}</div>
+    <div class="libraryTools">${star}${removeButton('materials',row)}</div>
+  </div>`;
 }
 let overviewTimer;
 function renderOverview(){
@@ -388,7 +437,13 @@ function render(){
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
-    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button>'+removeButton('assignments',a)+'<details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+commentThread('comments','submission_id',s.id)+removeButton('submissions',s)+'</div>').join('')+'</details></div>';
+    return `<article class="taskSheet">
+      <header class="taskHeader"><div><h3>${escapeHTML(a.title)}</h3><div class="deadline">截止 · ${clock(a.due_at)} 北京时间</div></div><strong class="taskState">${status}</strong></header>
+      <p class="taskBody">${escapeHTML(a.body)}</p>
+      <div class="recordActions"><button data-submit="${a.id}">提交版本</button>${removeButton('assignments',a)}</div>
+      <details data-assignment="${a.id}" ${expanded.has(a.id)?'open':''}><summary>可见提交（${subs.length}）</summary>
+      ${subs.map(sub=>`<div class="record">${meta(sub)}<strong class="timing">${sub.late?'迟交':'准时'}</strong>${asset(sub)}${sub.body?'<p>'+escapeHTML(sub.body)+'</p>':''}${commentThread('comments','submission_id',sub.id)}${removeButton('submissions',sub)}</div>`).join('')}
+      </details></article>`;
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
   renderMeetings();
   if(selection){const field=el(selection[0]);if(field){field.focus({preventScroll:true});field.setSelectionRange(selection[1],selection[2])}}
@@ -447,9 +502,15 @@ function renderMeetings(){
     const mine=entries.find(r=>r.owner===member);
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
-      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+commentThread('report_comments','report_id',r.id)+removeButton('reports',r)+'</div>';
+      return '<div class="record"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+commentThread('report_comments','report_id',r.id)+removeButton('reports',r)+'</div>';
     }).join('');
-    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'更新报告文件':'上传我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
+    const [year,month,day]=m.day.split('-');
+    return `<details class="meetingSheet" data-meeting="${m.id}" ${opened.has(m.id)?'open':''}>
+      <summary><time datetime="${m.day}" class="calendar"><small>${Number(month)} 月</small><b>${day}</b></time>
+      <div class="meetingName"><small>${m.title?m.day:year+' 年'}</small><strong>${escapeHTML(m.title||Number(month)+' 月 '+Number(day)+' 日讨论')}</strong></div>
+      <div class="attendance"><small>${entries.length} / ${teamRows.length||4} 已提交</small><progress value="${entries.length}" max="${teamRows.length||4}"></progress></div></summary>
+      <div class="meetingBody"><div class="recordActions"><button data-report="${m.id}">${mine?'更新报告文件':'上传我的报告'}</button>${removeButton('meetings',m)}</div>
+      ${cards}${missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':''}</div></details>`;
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
 const reportFileField='<label class="dropZone"><strong>选择讨论报告，或拖放到这里</strong><small>单个文件最大 50 MB</small><input name="file" type="file" required aria-label="上传讨论报告"></label>';
@@ -614,6 +675,7 @@ function route(){
   const key=location.hash.split('/')[1];
   const current=pages.find(p=>p.dataset.page===key)||pages[0];
   pages.forEach(p=>p.hidden=p!==current);
+  for(const action of el('pageAction').children)action.hidden=action.dataset.actionPage!==current.dataset.page;
   navigation.querySelectorAll('a').forEach(a=>{
     if(a.hash==='#space/'+current.dataset.page){a.setAttribute('aria-current','page');el('pageTitle').textContent=a.textContent}
     else a.removeAttribute('aria-current');
