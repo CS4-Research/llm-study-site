@@ -80,6 +80,21 @@ button:active:not(:disabled){transform:translateY(1px)}
 }
 @media(max-width:560px){.editorHead{padding:23px 20px 19px}#fields{padding:18px 20px 20px;gap:15px}.editorFoot{padding:12px 20px}#formError{padding-inline:20px}}
 @media(prefers-reduced-motion:reduce){#save:disabled::before{animation:none}.space button,dialog button,#fields input,#fields textarea{transition:none}}
+#plan>p{max-width:70ch;line-height:1.85;color:#beb5c9}
+.space .module{padding:0}.module summary{display:flex;align-items:center;gap:10px;padding:18px 0;font-size:17px}
+.module summary::before{content:"›";color:#b5a4c4;transition:transform .2s}.module[open]>summary::before{transform:rotate(90deg)}
+.module summary::-webkit-details-marker{display:none}.space .module summary span{margin:0 0 0 auto;font:14px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.module label{display:grid;grid-template-columns:23px 1fr;gap:3px 13px;align-items:center;padding:14px 10px;border-color:#ffffff0e;border-radius:7px;cursor:pointer}
+.module label:hover{background:#ffffff05}.module label small{grid-column:2;margin:0;font-size:14px;line-height:1.65;color:#b8afc4}
+.taskTitle{font-weight:550;line-height:1.5}
+.module input[type=checkbox]{appearance:none;width:22px;height:22px;margin:0;border-radius:50%;border:1.5px solid #94849f;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .16s}
+.module input:checked{background:#d9bfeb;border-color:#d9bfeb}.module input:checked::after{content:"";width:8px;height:4px;border:solid #34253c;border-width:0 0 2px 2px;transform:rotate(-45deg);animation:mistIn .18s}
+.module input:focus-visible{outline:2px solid #edd5ff;outline-offset:3px}
+.space #notice:not(:empty){position:fixed;z-index:6;top:max(16px,env(safe-area-inset-top));bottom:auto;left:50%;width:max-content;max-width:90vw;margin:0;transform:translateX(-50%);background:#342a40;border:1px solid #6b567a;box-shadow:0 8px 32px #0005;border-radius:14px;padding:11px 18px;color:#f7effc;pointer-events:none;animation:none}
+.space #notice.success::before{content:"✓";color:#dfbafa;margin-right:9px}
+@keyframes toastEnter{from{opacity:0;transform:translate(-50%,calc(-100% - 20px))}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:no-preference){.space #notice.show:not(:empty){animation:toastEnter .24s cubic-bezier(.18,.76,.28,1) both}.space #notice.hide:not(:empty){animation:toastEnter .22s ease-in reverse both}}
+@media(prefers-reduced-motion:reduce){.module input:checked::after{animation:none}}
 </style>
 </head>
 <body>
@@ -97,7 +112,6 @@ button:active:not(:disabled){transform:translateY(1px)}
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
 <div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
-<details id="teamProgress" hidden><summary>小组进度</summary><div id="teamRows"></div></details>
 </article>
 <div class="columns">
 <article class="panel"><div class="row"><h3>讨论报告</h3><button id="addMeeting" disabled>创建讨论日期</button></div><p class="muted">按日期提交个人报告，查看组员反馈</p><div id="meetings"></div></article>
@@ -222,18 +236,25 @@ async function checked(request){const {data,error}=await request;if(error)throw 
 async function refresh(){
   const version=++syncVersion;
   const rows=await Promise.all(tables.map(t=>shared?checked(client.from(t).select('*')):local(t,'readonly',s=>s.getAll())));
-  const team=shared&&member?await checked(client.rpc('study_team_progress')):[];
+  const team=shared&&member?await checked(client.rpc('study_discussion_members')):[];
   if(version!==syncVersion)return;
   const snapshot=shared?JSON.stringify([rows,team]):null;
   if(shared&&snapshot===lastSnapshot)return;
   lastSnapshot=snapshot;teamRows=team;
   tables.forEach((t,i)=>store[t]=rows[i]); render();
 }
-let noticeTimer;
+let noticeTimer,clearNoticeTimer;
 function say(msg,duration=0){
-  clearTimeout(noticeTimer);
-  el('notice').textContent=msg;
-  if(duration)noticeTimer=setTimeout(()=>{el('notice').textContent=''},duration);
+  clearTimeout(noticeTimer);clearTimeout(clearNoticeTimer);
+  const notice=el('notice'),wasVisible=notice.classList.contains('show');
+  notice.classList.remove('hide');
+  notice.textContent=msg;
+  notice.classList.toggle('success',Boolean(duration));
+  if(!wasVisible){void notice.offsetWidth;notice.classList.add('show')}
+  if(duration)noticeTimer=setTimeout(()=>{
+    notice.classList.remove('show');notice.classList.add('hide');
+    clearNoticeTimer=setTimeout(()=>{notice.textContent='';notice.classList.remove('hide')},reduced.matches?0:220);
+  },duration+(!wasVisible&&!reduced.matches?240:0));
 }
 const itemNames={meetings:'讨论日期',reports:'报告',report_comments:'留言',materials:'资料',assignments:'作业',submissions:'提交版本',comments:'评论'};
 const relations={meetings:['reports','meeting_id'],reports:['report_comments','report_id'],assignments:['submissions','assignment_id'],submissions:['comments','submission_id']};
@@ -284,8 +305,6 @@ const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
 function render(){
   const focused=document.activeElement?.dataset.check;
   const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
-  el('teamProgress').hidden=!shared||!member;
-  el('teamRows').innerHTML=teamRows.map(r=>'<div class="row entry"><span>'+escapeHTML(r.display_name)+'</span><strong>'+Number(r.completed)+' / 40</strong></div>').join('');
   const done=new Set(store.progress.map(x=>x.id));
   el('total').textContent=done.size+' / 40';el('bar').value=done.size;
   let offset=0, next='';
@@ -295,7 +314,7 @@ function render(){
     const list=items.map(item=>{
       const id=++offset,complete=done.has(id),[name,desc]=item.split('|');
       if(complete)count++;else if(!next)next=title+' · '+name;
-      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'> '+name+'<small>'+desc+'</small></label>';
+      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'><span class="taskTitle">'+name+'</span><small>'+desc+'</small></label>';
     }).join('');
     return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
   }).join('');
@@ -325,15 +344,16 @@ function renderMeetings(){
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
       const comments=store.report_comments.filter(c=>c.report_id===r.id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
-      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong><p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>'+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('report_comments',c)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button>'+removeButton('reports',r)+'</div>';
+      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('report_comments',c)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button>'+removeButton('reports',r)+'</div>';
     }).join('');
-    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'修改我的报告':'写我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
+    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'更新报告文件':'上传我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
+const reportFileField='<label class="dropZone"><strong>选择讨论报告，或拖放到这里</strong><small>单个文件最大 50 MB</small><input name="file" type="file" required aria-label="上传讨论报告"></label>';
 const fileInput=`<div class="sourceSwitch" role="group" aria-label="提交方式"><button type="button" data-source="file" aria-pressed="true">上传文件</button><button type="button" data-source="url" aria-pressed="false">分享链接</button></div>
 <label class="dropZone"><strong>选择文件，或拖放到这里</strong><small>单个文件最大 50 MB</small><input name="file" type="file" aria-label="选择文件"></label>
 <label class="linkField" hidden>链接地址<input name="url" type="url" placeholder="https://" disabled></label>`;
-const actions={assignments:'发布作业',materials:'分享资料',reports:'保存报告',submissions:'提交版本',meetings:'创建讨论',comments:'发送评论',report_comments:'发表留言'};
+const actions={assignments:'发布作业',materials:'分享资料',reports:'上传报告',submissions:'提交版本',meetings:'创建讨论',comments:'发送评论',report_comments:'发表留言'};
 function setupAttachment(){
   const f=el('editForm').elements, zone=el('fields').querySelector('.dropZone');
   if(!zone)return;
@@ -366,9 +386,9 @@ async function dismissEditor(){
   dialog.close();dialog.classList.remove('leaving');
 }
 function form(kind,parent){
-  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" placeholder="例如：实现字符级 Bigram 模型" required maxlength="160"></label><label>作业要求<textarea name="body" placeholder="写下任务目标、提交内容和验收要求…" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
+  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:reportFileField,report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" placeholder="例如：实现字符级 Bigram 模型" required maxlength="160"></label><label>作业要求<textarea name="body" placeholder="写下任务目标、提交内容和验收要求…" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
   el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={meetings:'创建讨论日期',reports:'我的讨论报告',report_comments:'报告留言',materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
-  if(kind==='reports')el('editForm').elements.body.value=store.reports.find(r=>r.meeting_id===parent&&r.owner===member)?.body||'';
+
   el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('save').textContent=actions[kind];setupAttachment();el('editor').showModal();
 }
 async function save(e){
@@ -379,9 +399,10 @@ async function save(e){
     for(const key of ['title','body','url'])if(f.has(key))row[key]=String(f.get(key)).trim();
     if(kind==='meetings'){row.day=f.get('day');if(store.meetings.some(m=>m.day===row.day))throw Error('这一天已有讨论，请展开已有日期。')}
     if(kind!=='meetings'&&f.has('title')&&!row.title)throw Error('请填写名称');
-    if(['assignments','comments','reports','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
+    if(['assignments','comments','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
     const file=f.get('file');
-    if(['materials','submissions'].includes(kind)){
+    if(['materials','submissions','reports'].includes(kind)){
+      if(kind==='reports'&&!file?.name)throw Error('请选择报告文件');
       if(Boolean(file?.name)===Boolean(row.url))throw Error('请选择一个文件，或填写一个链接。');
       if(row.url&&!safeLink(row.url))throw Error('请使用 HTTP 或 HTTPS 链接');
       if(file?.size>50*1024*1024)throw Error('文件超过 50 MB');
@@ -398,16 +419,22 @@ async function save(e){
     if(kind==='comments')row.submission_id=parent;
     if(kind==='reports')row.meeting_id=parent;
     if(kind==='report_comments')row.report_id=parent;
+    try{
     const existing=kind==='reports'&&store.reports.find(r=>r.meeting_id===parent&&r.owner===member);
     if(existing){
-      if(shared)await checked(client.from('reports').update({body:row.body}).eq('id',existing.id).select('id').single());
-      else await local(kind,'readwrite',s=>s.put({...existing,body:row.body}));
+      if(shared)await checked(client.from('reports').update({file_path:row.file_path,file_name:row.file_name}).eq('id',existing.id).select('id').single());
+      else await local(kind,'readwrite',s=>s.put({...existing,file_name:row.file_name,blob:row.blob}));
     }else if(shared)await checked(client.from(kind).insert(row));
     else {
       row.owner=member;row.author='本机预览';row.created_at=new Date().toISOString();
       if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
       await local(kind,'readwrite',s=>s.add(row));
     }
+    }catch(err){
+      if(shared&&kind==='reports'&&row.file_path)await client.storage.from('reports').remove([row.file_path]);
+      throw err;
+    }
+    if(shared&&kind==='reports')cleanupFiles().catch(()=>{});
     await dismissEditor();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
   }catch(err){(el('editor').open?el('formError'):el('notice')).textContent=err.message}
   finally{el('save').disabled=el('closeDialog').disabled=el('cancelEdit').disabled=false;el('save').textContent=actions[e.target.dataset.kind]}
@@ -449,7 +476,7 @@ el('space').onclick=async e=>{
     if(d.submit)form('submissions',d.submit);
     if(d.comment)form('comments',d.comment);
     if(d.file){
-      const t=store.materials.some(r=>r.id===d.file)?'materials':'submissions',r=store[t].find(r=>r.id===d.file);
+      const t=['materials','submissions','reports'].find(t=>store[t].some(r=>r.id===d.file)),r=store[t].find(r=>r.id===d.file);
       const blob=shared?await checked(client.storage.from(t).download(r.file_path)):r.blob;
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.file_name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
