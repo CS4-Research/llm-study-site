@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LLM From Scratch · CS4 Research</title>
 <style>
+.assignment-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.assignment-phase{font-weight:600}
+.assignment-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.submission-receipt{margin-top:1rem}
+.publisher-list{display:grid;gap:10px;margin:12px 0}
+.publisher-list label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.notice-live:not(:empty){padding:8px 0;overflow-wrap:anywhere}
 * { box-sizing: border-box }
 :root { color-scheme: dark; font-family: Inter,"Helvetica Neue",Arial,sans-serif; color:#f8f6f3; background:#101019 }
 body { margin:0 }
@@ -47,21 +54,27 @@ body:has(.space:target) .cover { display:none }
 <h2>学习空间</h2>
 <article class="progressCard">
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
-<progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
+<progress id="bar" value="0" aria-label="基础知识完成进度"></progress>
 <div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
 <details id="teamProgress" hidden><summary>小组进度</summary><div id="teamRows"></div></details>
 </article>
 <div class="columns">
 <article class="panel"><div class="row"><h3>讨论报告</h3><button id="addMeeting" disabled>创建讨论日期</button></div><p class="muted">按日期提交个人报告，查看组员反馈</p><div id="meetings"></div></article>
-<article class="panel"><div class="row"><h3>作业</h3><button id="addTask">发布作业</button></div><p class="muted">截止时间 · 提交记录 · 互评</p><div id="assignments"></div></article>
+<article class="panel"><div class="row"><h3>作业</h3><button id="addTask" disabled>发布作业</button></div><p class="muted" id="assignmentHint"></p><button id="managePublishers" hidden>管理发布权限</button><div id="receipt" class="submission-receipt notice-live" role="status"></div><div id="assignments"></div></article>
 <article class="panel" style="grid-column:1/-1"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
 </div>
-<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置我的进度</button></details>
+<details id="plan"><summary>基础知识清单 <span id="planSize"></span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置我的进度</button></details>
 <details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><p>完成基础清单并通过 Gate 0 后进入正式训练。</p><div id="road"></div></details>
 <details><summary>参考课程 <span>主线与辅助教材</span></summary><div id="courses"></div></details>
 <p id="notice" role="status"></p>
 </div></main>
-<dialog id="editor"><form id="editForm"><div class="row"><h3 id="dialogTitle"></h3><button type="button" id="closeDialog" aria-label="关闭">×</button></div><div id="fields"></div><p id="formError" role="alert"></p><button type="submit" id="save">保存</button></form></dialog>
+<dialog id="editor" aria-labelledby="dialogTitle"><form id="editForm"><div class="row"><h3 id="dialogTitle"></h3><button type="button" id="closeDialog" aria-label="关闭">×</button></div><div id="fields"></div><p id="formError" role="alert"></p><p id="formStatus" role="status"></p><button type="submit" id="save">保存</button></form></dialog>
+<dialog id="publisherEditor" aria-labelledby="publisherTitle">
+  <div class="row"><h3 id="publisherTitle">管理发布权限</h3><button type="button" id="closePublishers">关闭</button></div>
+  <p>发布者可发布及管理自己创建的作业。管理员保留小组管理和截止前查阅提交的权限。</p>
+  <div id="publisherList" class="publisher-list"></div>
+  <p id="publisherStatus" role="status"></p>
+</dialog>
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -124,16 +137,19 @@ document.addEventListener('visibilitychange',layout);
 reduced.addEventListener('change',layout);
 layout();
 </script>
+<script src="assignments.js"></script>
 <script>
 const curriculum = [
-['Python 与数值计算','Python 基础|函数、循环、列表、字典、读文件与模块导入','NumPy|ndarray、索引、广播与向量化','矩阵运算|矩阵乘法、转置、维度与 Shape','实践|统计文本中字符及相邻字符的出现频率'],
-['概率与语言模型','概率基础|概率分布、条件概率与联合概率','Language Model|根据上下文预测下一个 Token','Tokenization|从文字到 Token 和数字 ID','Bigram|二元语言模型与条件概率表','实践|不用神经网络，写一个能随机生成文本的 Bigram 模型'],
-['神经网络的数学基础','函数与导数|偏导数、链式法则与梯度','神经网络基础|参数、权重与偏置','Linear Layer 与 MLP|线性变换、激活函数与多层感知机','Loss Function|MSE、交叉熵、训练与验证损失','Gradient Descent|梯度下降与学习率','Backpropagation|反向传播与自动微分','实践|从零实现小网络拟合函数，绘制 Loss 曲线'],
-['PyTorch','Tensor|创建、索引、计算与 CPU/GPU 设备','Autograd|requires_grad、backward() 与 grad','nn.Module|自定义神经网络模型','Optimizer|SGD、Adam 与 AdamW','Training Loop|Forward → Loss → Backward → Update','实践|使用 PyTorch 训练小型 MLP'],
-['神经网络语言模型','Embedding|将 Token ID 转为可学习向量','MLP Language Model|固定长度上下文预测下一 Token','Batch|Batch Size 与训练样本组织','Softmax|从 Logits 到概率','Overfitting|训练损失、验证损失与泛化','实践|训练字符级 MLP 语言模型，与 Bigram 对比'],
-['Attention 与 Transformer','Attention 的动机|固定窗口语言模型的局限','Self-Attention|Query、Key、Value 与注意力权重','Causal Mask|为什么不能看到未来的 Token','Multi-head Attention|理解多头注意力','Transformer Block|Attention、MLP、残差连接与归一化','Position Information|为什么需要位置信息','实践|独立实现 Causal Self-Attention 层'],
-['构建最小 GPT','Decoder-only Transformer|GPT 的整体架构','文本生成|Greedy、Temperature、Top-k 与 Top-p','训练流程|Epoch、Step、Learning Rate 与 Checkpoint','模型调试|Loss 曲线、梯度检查与单 Batch 过拟合','实践|从随机初始化训练小型 GPT，完成原计划 Gate 0']
+['Python 与数值计算',[1,'Python 基础','函数、循环、列表、字典、读文件与模块导入'],[2,'NumPy','ndarray、索引、广播与向量化'],[3,'矩阵运算','矩阵乘法、转置、维度与 Shape'],[4,'实践','统计文本中字符及相邻字符的出现频率']],
+['概率与语言模型',[5,'概率基础','概率分布、条件概率与联合概率'],[6,'Language Model','根据上下文预测下一个 Token'],[7,'Tokenization','从文字到 Token 和数字 ID'],[8,'Bigram','二元语言模型与条件概率表'],[9,'实践','不用神经网络，写一个能随机生成文本的 Bigram 模型']],
+['神经网络的数学基础',[10,'函数与导数','偏导数、链式法则与梯度'],[11,'神经网络基础','参数、权重与偏置'],[12,'Linear Layer 与 MLP','线性变换、激活函数与多层感知机'],[13,'Loss Function','MSE、交叉熵、训练与验证损失'],[14,'Gradient Descent','梯度下降与学习率'],[15,'Backpropagation','反向传播与自动微分'],[16,'实践','从零实现小网络拟合函数，绘制 Loss 曲线']],
+['PyTorch',[17,'Tensor','创建、索引、计算与 CPU/GPU 设备'],[18,'Autograd','requires_grad、backward() 与 grad'],[19,'nn.Module','自定义神经网络模型'],[20,'Optimizer','SGD、Adam 与 AdamW'],[21,'Training Loop','Forward → Loss → Backward → Update'],[22,'实践','使用 PyTorch 训练小型 MLP']],
+['神经网络语言模型',[23,'Embedding','将 Token ID 转为可学习向量'],[24,'MLP Language Model','固定长度上下文预测下一 Token'],[25,'Batch','Batch Size 与训练样本组织'],[26,'Softmax','从 Logits 到概率'],[27,'Overfitting','训练损失、验证损失与泛化'],[28,'实践','训练字符级 MLP 语言模型，与 Bigram 对比']],
+['Attention 与 Transformer',[29,'Attention 的动机','固定窗口语言模型的局限'],[30,'Self-Attention','Query、Key、Value 与注意力权重'],[31,'Causal Mask','为什么不能看到未来的 Token'],[32,'Multi-head Attention','理解多头注意力'],[33,'Transformer Block','Attention、MLP、残差连接与归一化'],[34,'Position Information','为什么需要位置信息'],[35,'实践','独立实现 Causal Self-Attention 层']],
+['构建最小 GPT',[36,'Decoder-only Transformer','GPT 的整体架构'],[37,'文本生成','Greedy、Temperature、Top-k 与 Top-p'],[38,'训练流程','Epoch、Step、Learning Rate 与 Checkpoint'],[39,'模型调试','Loss 曲线、梯度检查与单 Batch 过拟合'],[40,'实践','从随机初始化训练小型 GPT，完成原计划 Gate 0']]
 ];
+// Keep each task ID fixed when the list is edited or reordered.
+const taskIds = new Set(curriculum.flatMap(([, ...items]) => items.map(([id]) => id)));
 const stages = [
 ['P1 玩具 GPT','BPE、RoPE、RMSNorm、SwiGLU、KV Cache、消融实验'],
 ['P2 复现 GPT-2','分布式训练、混合精度、GPU 优化、HellaSwag'],
@@ -145,13 +161,16 @@ const stages = [
 // Set both public values after provisioning the shared Supabase project.
 const serviceURL = 'https://xellqcbwcmnbhlncxhxi.supabase.co';
 const publishableKey = 'sb_publishable_wirCerxLVEjbkqQwFZMGxA_ji2qTjxD';
-const shared = location.protocol !== 'file:' && Boolean(serviceURL && publishableKey);
+const localPreview = location.protocol === 'file:' ||
+  ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const shared = !localPreview && Boolean(serviceURL && publishableKey);
 const el = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink = value => {try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''} catch{return ''}};
 const clock = value => new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
-let teamRows = [], syncVersion = 0, lastSnapshot;
-let db, client, member, admin = false, store = {}, ready = false;
+let teamRows = [], roster = [], syncVersion = 0, lastSnapshot;
+let db, client, member, admin = false, canPublish = false, workflowEnabled = false;
+let store = {}, ready = false, assignmentClock = '';
 const tables = ['progress','materials','assignments','submissions','comments','meetings','reports','report_comments'];
 function localDB(){
   return new Promise((resolve,reject)=>{
@@ -169,12 +188,24 @@ function local(table,mode,action){
 async function checked(request){const {data,error}=await request;if(error)throw error;return data}
 async function refresh(){
   const version=++syncVersion;
-  const rows=await Promise.all(tables.map(t=>shared?checked(client.from(t).select('*')):local(t,'readonly',s=>s.getAll())));
-  const team=shared&&member?await checked(client.rpc('study_team_progress')):[];
+  const [rows,team,people,profile]=await Promise.all([
+    Promise.all(tables.map(t=>shared?checked(client.from(t).select('*')):local(t,'readonly',s=>s.getAll()))),
+    shared&&member?checked(workflowEnabled?
+      client.rpc('study_team_progress',{p_active_ids:[...taskIds]}):client.rpc('study_team_progress')):[],
+    shared&&admin&&workflowEnabled?checked(client.rpc('study_assignment_roster')):[],
+    shared&&member?checked(client.from('members').select('*').maybeSingle()):null
+  ]);
   if(version!==syncVersion)return;
-  const snapshot=shared?JSON.stringify([rows,team]):null;
+  const snapshot=shared?JSON.stringify([rows,team,people,profile]):null;
   if(shared&&snapshot===lastSnapshot)return;
-  lastSnapshot=snapshot;teamRows=team;
+  if(profile){
+    admin=Boolean(profile.is_admin);
+    canPublish=Boolean(profile.can_publish??profile.is_admin);
+  }else if(shared&&member){
+    member=null;admin=false;canPublish=false;
+    el('mode').textContent='此账号未加入小组';
+  }
+  lastSnapshot=snapshot;teamRows=team;roster=people;
   tables.forEach((t,i)=>store[t]=rows[i]); render();
 }
 let noticeTimer;
@@ -191,12 +222,14 @@ function deleteList(kind,row){
   return result;
 }
 function removeButton(kind,row){
+  if(kind==='assignments')return ''; // Use reversible archiving for assignments.
   if(!member||(!admin&&row.owner!==member))return '';
   if(!admin&&['meetings','assignments'].includes(kind)&&deleteList(kind,row).length>1)return '';
   return '<button class="removeItem" data-remove="'+kind+'" data-item="'+row.id+'">删除'+itemNames[kind]+'</button>';
 }
 async function cleanupFiles(){
   if(!shared||!member)return;
+  if(workflowEnabled)await checked(client.rpc('study_reap_uploads'));
   const pending=await checked(client.from('file_cleanup').select('bucket,path'));
   for(const f of pending){
     await checked(client.storage.from(f.bucket).remove([f.path]));
@@ -229,35 +262,154 @@ function asset(row){
   return href?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(href)+'">打开链接</a>':'';
 }
 const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
+const readComments=new Set();
+function seenKey(){return 'cs4-assignment-comments:'+member}
+function loadSeenComments(){
+  if(!member)return;
+  try{for(const id of JSON.parse(localStorage.getItem(seenKey())||'[]'))readComments.add(id)}
+  catch{ /* Comments are still usable when local storage is unavailable. */ }
+}
+function markFeedbackRead(id){
+  const myVersions=new Set(store.submissions.filter(s=>s.assignment_id===id&&s.owner===member).map(s=>s.id));
+  for(const comment of store.comments){
+    if(myVersions.has(comment.submission_id)&&comment.owner!==member)readComments.add(comment.id);
+  }
+  try{localStorage.setItem(seenKey(),JSON.stringify([...readComments]))}catch{}
+  renderAssignments();
+}
+function manageTask(task){
+  return workflowEnabled&&(admin||(canPublish&&task.owner===member));
+}
+function clockKey(now){
+  return store.assignments.map(a=>[
+    a.id,now>Date.parse(a.due_at),now>=Date.parse(a.review_at||a.due_at)
+  ].join(':')).join('|');
+}
+function renderAssignmentVersions(task,versions,status,openVersions,feedbackByVersion){
+  let unread=0;
+  const history=versions.map(version=>{
+    const comments=feedbackByVersion.get(version.id)||[];
+    const isMine=version.owner===member;
+    const feedback=comments.map(comment=>{
+      const isNew=isMine&&comment.owner!==member&&!readComments.has(comment.id);
+      if(isNew)unread++;
+      return '<p class="assignment-body">'+(isNew?'新留言 · ':'')+escapeHTML(comment.author)+' · '+
+        escapeHTML(comment.body)+removeButton('comments',comment)+'</p>';
+    }).join('');
+    const mayComment=status.reviewOpen||admin||isMine;
+    return '<div class="entry" id="version-'+version.id+'" tabindex="-1">'+meta(version)+'<strong>'+(version.late?'迟交':'准时')+
+      '</strong> '+asset(version)+'<p class="assignment-body">'+escapeHTML(version.body||'')+
+      '</p>'+feedback+(mayComment?'<button data-comment="'+version.id+'">评论此版本</button>':'')+
+      removeButton('submissions',version)+'</div>';
+  }).join('');
+  return '<details data-assignment="'+task.id+'" '+(openVersions?'open':'')+'><summary>可见版本（'+
+    versions.length+'）'+(unread?' · '+unread+' 条新反馈':'')+'</summary>'+
+    (unread?'<button data-read-feedback="'+task.id+'">标为已读</button>':'')+
+    (history||'<p class="muted">暂无可见版本</p>')+'</details>';
+}
+function renderAssignmentPeople(versions,open){
+  if(!admin||!roster.length)return '';
+  const summary=assignmentBoard.memberSummary(roster,versions);
+  const submitted=summary.filter(person=>person.latest).length;
+  return '<details data-roster '+(open?'open':'')+'><summary>'+submitted+' / '+summary.length+' 人已交</summary>'+
+    summary.map(person=>'<div class="entry"><strong>'+escapeHTML(person.display_name)+'</strong> · '+
+      (person.latest?'首次 '+clock(person.first.created_at)+(person.first.late?'（迟交）':'（准时）')+
+        ' · 最新 '+clock(person.latest.created_at)+(person.latest.late?'（迟交）':'（准时）')+
+        ' · <a href="#version-'+person.latest.id+'" data-jump-version="'+person.latest.id+'">查看最新版</a>':'未交')+'</div>').join('')+'</details>';
+}
+function renderAssignments(now=Date.now()){
+  assignmentClock=clockKey(now);
+  const target=el('assignments');
+  const expanded=new Map([...target.querySelectorAll('article[data-task]')].map(card=>[
+    card.dataset.task,{versions:Boolean(card.querySelector('details[data-assignment][open]')),
+      roster:Boolean(card.querySelector('details[data-roster][open]'))}
+  ]));
+  const openHistory=Boolean(el('assignmentHistory')?.open);
+  const active=document.activeElement;
+  const activeKey=active?.closest('[data-task]')?.dataset.task;
+  const activeLabel=active?.dataset?Object.entries(active.dataset)[0]:null;
+  const feedbackByVersion=new Map();
+  for(const comment of [...store.comments].sort((a,b)=>a.created_at.localeCompare(b.created_at))){
+    if(!feedbackByVersion.has(comment.submission_id))feedbackByVersion.set(comment.submission_id,[]);
+    feedbackByVersion.get(comment.submission_id).push(comment);
+  }
+  const byTask=new Map();
+  for(const version of [...store.submissions].sort(latestFirst)){
+    if(!byTask.has(version.assignment_id))byTask.set(version.assignment_id,[]);
+    byTask.get(version.assignment_id).push(version);
+  }
+  const ownTasksByVersion=new Map(store.submissions.filter(s=>s.owner===member).map(s=>[s.id,s.assignment_id]));
+  const unreadTasks=new Set(store.comments.filter(c=>c.owner!==member&&!readComments.has(c.id))
+    .map(c=>ownTasksByVersion.get(c.submission_id)).filter(Boolean));
+  function card(task){
+    const status=assignmentBoard.state(task,now);
+    const versions=byTask.get(task.id)||[];
+    const own=versions.filter(s=>s.owner===member);
+    const open=expanded.get(task.id);
+    const reviewAt=task.review_at||task.due_at;
+    let actions=status.archived?'':'<button data-submit="'+task.id+'">'+
+      (own.length?'提交新版本':'提交作业')+'</button>';
+    if(manageTask(task)){
+      if(!status.archived)actions+='<button data-edit-task="'+task.id+'">编辑作业</button>';
+      actions+='<button data-archive-task="'+task.id+'">'+(status.archived?'恢复作业':'归档作业')+'</button>';
+    }
+    return '<article class="entry" data-task="'+task.id+'"><h4>'+escapeHTML(task.title)+'</h4>'+
+      '<div class="assignment-phase">'+assignmentBoard.phaseLabel(status)+'</div>'+
+      '<div class="meta">截止 '+clock(task.due_at)+' 北京时间'+
+      (!status.reviewOpen?' · 互评开放 '+clock(reviewAt):'')+'</div>'+
+      '<p class="assignment-body">'+escapeHTML(task.body)+'</p>'+
+      '<div>'+assignmentBoard.receipt(own,status)+(own.length?' · 最新提交 '+clock(own[0].created_at)+' 北京时间':'')+
+      '</div>'+(actions?'<div class="assignment-actions">'+actions+'</div>':'')+
+      renderAssignmentPeople(versions,open?.roster)+
+      renderAssignmentVersions(task,versions,status,open?.versions,feedbackByVersion)+'</article>';
+  }
+  const {current,history}=assignmentBoard.grouped(store.assignments,now);
+  if(!current.length&&!history.length){
+    target.innerHTML='<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
+    return;
+  }
+  const waitingFeedback=history.filter(task=>unreadTasks.has(task.id)).length;
+  target.innerHTML=(current.map(card).join('')||'<p class="muted">暂无进行中的作业</p>')+
+    (history.length?'<details id="assignmentHistory" '+(openHistory?'open':'')+
+      '><summary>已截止和归档作业（'+history.length+'）'+(waitingFeedback?' · '+waitingFeedback+' 项有新反馈':'')+
+      '</summary>'+history.map(card).join('')+'</details>':'');
+  if(activeKey&&activeLabel){
+    const sameCard=[...target.querySelectorAll('article[data-task]')].find(item=>item.dataset.task===activeKey);
+    [...(sameCard?.querySelectorAll('button, a')||[])].find(item=>item.dataset[activeLabel[0]]===activeLabel[1])
+      ?.focus({preventScroll:true});
+  }
+}
+
 function render(){
   const focused=document.activeElement?.dataset.check;
-  const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
+  const total=taskIds.size;
+  el('planSize').textContent=curriculum.length+' 个模块 · '+total+' 项任务';
+  el('bar').max=total||1;
   el('teamProgress').hidden=!shared||!member;
-  el('teamRows').innerHTML=teamRows.map(r=>'<div class="row entry"><span>'+escapeHTML(r.display_name)+'</span><strong>'+Number(r.completed)+' / 40</strong></div>').join('');
-  const done=new Set(store.progress.map(x=>x.id));
-  el('total').textContent=done.size+' / 40';el('bar').value=done.size;
-  let offset=0, next='';
+  el('teamRows').innerHTML=teamRows.map(r=>'<div class="row entry"><span>'+escapeHTML(r.display_name)+'</span><strong>'+Number(r.completed)+' / '+total+'</strong></div>').join('');
+  const done=new Set(store.progress.map(x=>x.id).filter(id=>taskIds.has(id)));
+  el('total').textContent=done.size+' / '+total;el('bar').value=done.size;
+  let next='';
   const opened=new Set([...el('modules').querySelectorAll('details[open]')].map(d=>d.dataset.module));
   el('modules').innerHTML=curriculum.map(([title,...items],m)=>{
     let count=0;
-    const list=items.map(item=>{
-      const id=++offset,complete=done.has(id),[name,desc]=item.split('|');
+    const list=items.map(([id,name,desc])=>{
+      const complete=done.has(id);
       if(complete)count++;else if(!next)next=title+' · '+name;
-      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'> '+name+'<small>'+desc+'</small></label>';
+      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'> '+escapeHTML(name)+'<small>'+escapeHTML(desc)+'</small></label>';
     }).join('');
     return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
   }).join('');
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
   el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+removeButton('materials',r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
-  el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
-    const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
-    const my=subs.filter(s=>s.owner===member);
-    const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
-    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button>'+removeButton('assignments',a)+'<details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('comments',c)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button>'+removeButton('submissions',s)+'</div>').join('')+'</details></div>';
-  }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
+  renderAssignments();
   renderMeetings();
   el('addMeeting').disabled=!member;
-  el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!member;
+  el('addMaterial').disabled=!member;el('addTask').disabled=!canPublish;el('reset').disabled=!member;
+  el('managePublishers').hidden=!shared||!admin||!workflowEnabled;
+  el('assignmentHint').textContent=!member?'请先使用已加入小组的 GitHub 账号登录。':
+    canPublish?'截止时间、提交记录与互评。':
+    '你的账号可以提交作业。如需发布，请联系小组管理员授予发布权限。';
   if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
 }
 async function setProgress(id,on){
@@ -279,54 +431,186 @@ function renderMeetings(){
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
 const fileInput='<label>文件（最多 50 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
-function form(kind,parent){
-  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:'<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
-  el('fields').innerHTML=fields[kind];el('dialogTitle').textContent={meetings:'创建讨论日期',reports:'我的讨论报告',report_comments:'报告留言',materials:'上传公开资料',assignments:'发布作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
-  if(kind==='reports')el('editForm').elements.body.value=store.reports.find(r=>r.meeting_id===parent&&r.owner===member)?.body||'';
-  el('editForm').dataset.kind=kind;el('editForm').dataset.parent=parent||'';el('formError').textContent='';el('editor').showModal();
+const taskFields='<label>作业名称<input name="title" required maxlength="160"></label><label>要求<textarea name="body" required></textarea></label><label>截止时间（北京时间）<input name="due" type="datetime-local" required></label>';
+let formDraft;
+async function cancelUpload(draft){
+  if(!shared||!workflowEnabled||!draft?.uploadedBucket)return;
+  await checked(client.rpc('study_cancel_upload',{p_bucket:draft.uploadedBucket,p_item:draft.id}));
 }
+async function closeForm(){
+  if(el('save').disabled)return;
+  const draft=formDraft;
+  formDraft=null;
+  el('editor').close();
+  try{
+    await cancelUpload(draft);
+    if(draft?.uploadedBucket)await cleanupFiles();
+  }catch{say('未完成的附件会在之后自动清理。')}
+}
+function form(kind,parent){
+  if(kind==='assignments'&&!canPublish)return;
+  const task=kind==='editAssignment'?store.assignments.find(a=>a.id===parent):null;
+  if(kind==='editAssignment'&&(!task||!manageTask(task)||task.archived_at))return;
+  const fields={meetings:'<label>讨论日期<input name="day" type="date" required></label><label>主题（可选）<input name="title" maxlength="160"></label>',reports:'<label>我的报告<textarea name="body" rows="8" required maxlength="30000"></textarea></label>',report_comments:'<label>留言<textarea name="body" required maxlength="30000"></textarea></label>',materials:'<label>资料名称<input name="title" required maxlength="160"></label>'+fileInput,assignments:taskFields,editAssignment:taskFields+'<p class="muted">已有提交保留原迟交状态。互评开放后会保持开放。</p>',submissions:'<label>版本说明<textarea name="body"></textarea></label>'+fileInput,comments:'<label>评论<textarea required name="body"></textarea></label>'};
+  el('fields').innerHTML=fields[kind];
+  el('dialogTitle').textContent={meetings:'创建讨论日期',reports:'我的讨论报告',report_comments:'报告留言',materials:'上传公开资料',assignments:'发布作业',editAssignment:'编辑作业',submissions:'提交新版本',comments:'评论此版本'}[kind];
+  el('save').textContent=kind==='assignments'?'发布':kind==='submissions'?'提交':'保存';
+  if(kind==='reports')el('editForm').elements.body.value=store.reports.find(r=>r.meeting_id===parent&&r.owner===member)?.body||'';
+  if(task){
+    el('editForm').elements.title.value=task.title;
+    el('editForm').elements.body.value=task.body;
+    el('editForm').elements.due.value=assignmentBoard.chinaInput(task.due_at);
+  }
+  formDraft={kind,parent,id:crypto.randomUUID()};
+  el('formError').textContent='';el('formStatus').textContent='';el('editor').showModal();
+}
+async function insertShared(kind,row){
+  const result=await client.from(kind).insert(row).select('*').single();
+  if(!result.error)return result.data;
+  // A response can be lost after a successful insert. Confirm this exact row before retrying.
+  const existing=await client.from(kind).select('*').eq('id',row.id).maybeSingle();
+  if(!existing.error&&existing.data)return existing.data;
+  throw result.error;
+}
+async function saveAttachment(kind,row,file){
+  row.file_name=file.name;
+  if(!shared){row.blob=file;return}
+  row.file_path=member+'/'+row.id;
+  let stored=false;
+  if(workflowEnabled){
+    formDraft.uploadedBucket=kind;
+    stored=await checked(client.rpc('study_begin_upload',{p_bucket:kind,p_item:row.id}));
+  }
+  if(!stored){
+    el('formStatus').textContent='正在上传附件，请保持此窗口打开…';
+    await checked(client.storage.from(kind).upload(row.file_path,file,{contentType:'application/octet-stream'}));
+  }
+}
+function receiptForSubmission(row){
+  const task=store.assignments.find(a=>a.id===row.assignment_id);
+  const stamp=clock(row.created_at)+' 北京时间';
+  el('receipt').textContent='已提交「'+(task?.title||'作业')+'」· '+stamp+' · '+
+    (row.late?'迟交':'准时')+' · 版本 '+row.id.slice(0,8);
+}
+
 async function save(e){
   e.preventDefault();if(el('save').disabled)return;el('save').disabled=true;
+  el('closeDialog').disabled=true;
+  el('formError').textContent='';
+  el('formStatus').textContent='正在保存…';
   try{
-    const kind=e.target.dataset.kind,parent=e.target.dataset.parent, f=new FormData(e.target);
-    const row={id:crypto.randomUUID()};
+    const {kind,parent}=formDraft;
+    const f=new FormData(e.target);
+    const file=e.target.elements.file?.files[0];
+    if(formDraft.uploadedBucket&&formDraft.file!==file){
+      await cancelUpload(formDraft);
+      formDraft.id=crypto.randomUUID();
+      formDraft.uploadedBucket=null;
+    }
+    formDraft.file=file;
+    const row={id:formDraft.id};
     for(const key of ['title','body','url'])if(f.has(key))row[key]=String(f.get(key)).trim();
     if(kind==='meetings'){row.day=f.get('day');if(store.meetings.some(m=>m.day===row.day))throw Error('这一天已有讨论，请展开已有日期。')}
     if(kind!=='meetings'&&f.has('title')&&!row.title)throw Error('请填写名称');
-    if(['assignments','comments','reports','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
-    const file=f.get('file');
+    if(['assignments','editAssignment','comments','reports','report_comments'].includes(kind)&&!row.body)throw Error('请填写内容');
     if(f.has('file')){
       if(Boolean(file?.name)===Boolean(row.url))throw Error('请选择一个文件，或填写一个链接。');
       if(row.url&&!safeLink(row.url))throw Error('请使用 HTTP 或 HTTPS 链接');
       if(file?.size>50*1024*1024)throw Error('文件超过 50 MB');
-      if(file?.name){
-        row.file_name=file.name;
-        if(shared){
-          row.file_path=member+'/'+row.id;
-          await checked(client.storage.from(kind).upload(row.file_path,file,{contentType:'application/octet-stream'}));
-        }else row.blob=file;
-      }
+      if(file?.name)await saveAttachment(kind,row,file);
     }
-    if(kind==='assignments')row.due_at=new Date(f.get('due')+':00+08:00').toISOString();
+    if(kind==='assignments'||kind==='editAssignment')row.due_at=new Date(f.get('due')+':00+08:00').toISOString();
     if(kind==='submissions')row.assignment_id=parent;
     if(kind==='comments')row.submission_id=parent;
     if(kind==='reports')row.meeting_id=parent;
     if(kind==='report_comments')row.report_id=parent;
     const existing=kind==='reports'&&store.reports.find(r=>r.meeting_id===parent&&r.owner===member);
-    if(existing){
+    let saved=row;
+    el('formStatus').textContent='正在保存记录…';
+    if(kind==='editAssignment'){
+      if(shared)await checked(client.rpc('study_edit_assignment',{
+        p_id:parent,p_title:row.title,p_body:row.body,p_due:row.due_at
+      }));
+      else{
+        const task=store.assignments.find(a=>a.id===parent);
+        const review_at=assignmentBoard.state(task).reviewOpen?(task.review_at||task.due_at):row.due_at;
+        await local('assignments','readwrite',s=>s.put({
+          ...task,title:row.title,body:row.body,due_at:row.due_at,review_at
+        }));
+      }
+    }else if(existing){
       if(shared)await checked(client.from('reports').update({body:row.body}).eq('id',existing.id).select('id').single());
       else await local(kind,'readwrite',s=>s.put({...existing,body:row.body}));
-    }else if(shared)await checked(client.from(kind).insert(row));
+    }else if(shared)saved=await insertShared(kind,row);
     else {
       row.owner=member;row.author='本机预览';row.created_at=new Date().toISOString();
-      if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
+      if(kind==='assignments')row.review_at=row.due_at;
+      if(kind==='submissions'){
+        const task=store.assignments.find(a=>a.id===parent);
+        if(!task||task.archived_at)throw Error('作业已归档，无法提交新版本');
+        row.late=assignmentBoard.state(task,Date.parse(row.created_at)).pastDue;
+      }
       await local(kind,'readwrite',s=>s.add(row));
     }
-    el('editor').close();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
-  }catch(err){(el('editor').open?el('formError'):el('notice')).textContent=err.message}
-  finally{el('save').disabled=false}
+    formDraft=null;
+    el('editor').close();
+    if(kind==='submissions')receiptForSubmission(saved);
+    try{
+      await refresh();
+      say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
+    }catch{say('记录已保存，列表暂未刷新。')}
+  }catch(err){el('formError').textContent=(err.message||'保存失败')+'。你可以重试。'}
+  finally{
+    el('formStatus').textContent='';
+    el('save').disabled=false;
+    el('closeDialog').disabled=false;
+  }
 }
-el('editForm').onsubmit=save;el('closeDialog').onclick=()=>el('editor').close();
+el('editForm').onsubmit=save;
+el('closeDialog').onclick=closeForm;
+el('editor').oncancel=e=>{e.preventDefault();closeForm()};
+
+async function archiveTask(id){
+  const task=store.assignments.find(a=>a.id===id);
+  if(!task||!manageTask(task))return;
+  const archive=!task.archived_at;
+  if(archive&&!confirm('归档「'+task.title+'」？已有提交和反馈会保留，成员将无法提交新版本。'))return;
+  if(shared)await checked(client.rpc('study_archive_assignment',{p_id:id,p_archived:archive}));
+  else await local('assignments','readwrite',s=>s.put({...task,archived_at:archive?new Date().toISOString():null}));
+  await refresh();
+  say(archive?'已归档作业':'已恢复作业',2000);
+}
+
+function renderPublisherList(){
+  el('publisherList').innerHTML=roster.map(person=>'<label>'+escapeHTML(person.display_name)+
+    (person.is_admin?' · 管理员':'')+'<input type="checkbox" aria-label="'+
+    escapeHTML(person.display_name)+' 的发布权限" data-publisher="'+escapeHTML(person.github_id)+'" '+
+    (person.can_publish?'checked ':'')+(person.is_admin?'disabled':'')+'></label>').join('');
+}
+el('managePublishers').onclick=()=>{
+  if(!admin||!workflowEnabled)return;
+  renderPublisherList();
+  el('publisherStatus').textContent='';
+  el('publisherEditor').showModal();
+};
+el('closePublishers').onclick=()=>el('publisherEditor').close();
+el('publisherList').onchange=async e=>{
+  const control=e.target;
+  if(!admin||!control.dataset.publisher)return;
+  const enabled=control.checked;
+  control.disabled=true;
+  el('publisherStatus').textContent='正在保存权限…';
+  try{
+    await checked(client.rpc('study_set_publisher',{p_github_id:control.dataset.publisher,p_enabled:enabled}));
+    const person=roster.find(item=>item.github_id===control.dataset.publisher);
+    if(person)person.can_publish=enabled;
+    el('publisherStatus').textContent='发布权限已更新。';
+    try{await refresh()}catch{}
+  }catch(err){
+    control.checked=!enabled;
+    el('publisherStatus').textContent=err.message;
+  }finally{control.disabled=false}
+};
 const transitions=new WeakMap();
 function expandPanel(panel, opening){
   const previous=transitions.get(panel);
@@ -354,13 +638,25 @@ el('openplan').onclick=()=>{if(!el('plan').open)expandPanel(el('plan'),true);el(
 el('addMeeting').onclick=()=>form('meetings');
 el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
 el('space').onclick=async e=>{
-  const d=e.target.dataset;
+  const d=e.target.closest('button,a')?.dataset||{};
   try{
     if(d.remove)await removeItem(d.remove,d.item);
     if(d.report)form('reports',d.report);
     if(d.reply)form('report_comments',d.reply);
     if(d.submit)form('submissions',d.submit);
     if(d.comment)form('comments',d.comment);
+    if(d.editTask)form('editAssignment',d.editTask);
+    if(d.archiveTask)await archiveTask(d.archiveTask);
+    if(d.readFeedback)markFeedbackRead(d.readFeedback);
+    if(d.jumpVersion){
+      e.preventDefault();
+      const version=el('version-'+d.jumpVersion);
+      if(version){
+        version.closest('details').open=true;
+        version.scrollIntoView({block:'center'});
+        version.focus({preventScroll:true});
+      }
+    }
     if(d.file){
       const t=store.materials.some(r=>r.id===d.file)?'materials':'submissions',r=store[t].find(r=>r.id===d.file);
       const blob=shared?await checked(client.storage.from(t).download(r.file_path)):r.blob;
@@ -379,16 +675,27 @@ async function start(){
     const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
     client=createClient(serviceURL,publishableKey,{auth:{flowType:'pkce'}});
     const {session}=await checked(client.auth.getSession());
-    const profile=session?(await checked(client.from('members').select('user_id,is_admin').limit(1)))[0]:null;
+    const profile=session?await checked(client.from('members').select('*').maybeSingle()):null;
     member=profile?.user_id;admin=Boolean(profile?.is_admin);
+    workflowEnabled=Boolean(profile&&Object.hasOwn(profile,'can_publish'));
+    canPublish=Boolean(profile?.can_publish??profile?.is_admin);
     el('mode').textContent=member?'小组共享空间':session?'此账号未加入小组':'公开浏览';
     el('auth').hidden=false;el('auth').textContent=session?'退出':'GitHub 登录';
     el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
     if(session&&!location.hash)location.hash='space';
-  }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
+  }else{
+    db=await localDB();member='local';admin=true;canPublish=true;workflowEnabled=true;
+    el('mode').textContent='本机预览 · 数据保存在此浏览器';
+  }
+  loadSeenComments();
   await refresh();ready=true;
   if(shared&&member)cleanupFiles().catch(()=>say('附件清理待重试'));
 }
+setInterval(()=>{
+  if(!ready||document.hidden||location.hash!=='#space')return;
+  const now=Date.now();
+  if(clockKey(now)!==assignmentClock)renderAssignments(now);
+},1000);
 setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash==='#space')refresh().catch(err=>say('同步失败：'+err.message))},15000);
 start().catch(err=>say('无法读取学习空间：'+err.message));
 document.addEventListener('visibilitychange',()=>{if(shared&&ready&&!document.hidden)refresh().catch(err=>say(err.message))});
