@@ -177,7 +177,51 @@ async function refresh(){
   lastSnapshot=snapshot;teamRows=team;
   tables.forEach((t,i)=>store[t]=rows[i]); render();
 }
-function say(msg){el('notice').textContent=msg}
+let noticeTimer;
+function say(msg,duration=0){
+  clearTimeout(noticeTimer);
+  el('notice').textContent=msg;
+  if(duration)noticeTimer=setTimeout(()=>{el('notice').textContent=''},duration);
+}
+const itemNames={meetings:'讨论日期',reports:'报告',report_comments:'留言',materials:'资料',assignments:'作业',submissions:'提交版本',comments:'评论'};
+const relations={meetings:['reports','meeting_id'],reports:['report_comments','report_id'],assignments:['submissions','assignment_id'],submissions:['comments','submission_id']};
+function deleteList(kind,row){
+  const result=[[kind,row]], rel=relations[kind];
+  if(rel)for(const child of store[rel[0]].filter(v=>v[rel[1]]===row.id))result.push(...deleteList(rel[0],child));
+  return result;
+}
+function removeButton(kind,row){
+  if(!member||(!admin&&row.owner!==member))return '';
+  if(!admin&&['meetings','assignments'].includes(kind)&&deleteList(kind,row).length>1)return '';
+  return '<button class="removeItem" data-remove="'+kind+'" data-item="'+row.id+'">删除'+itemNames[kind]+'</button>';
+}
+async function cleanupFiles(){
+  if(!shared||!member)return;
+  const pending=await checked(client.from('file_cleanup').select('bucket,path'));
+  for(const f of pending){
+    await checked(client.storage.from(f.bucket).remove([f.path]));
+    await checked(client.rpc('finish_file_cleanup',{b:f.bucket,p:f.path}));
+  }
+}
+async function removeItem(kind,id){
+  const row=store[kind].find(r=>r.id===id);
+  if(!row)return;
+  const list=deleteList(kind,row), counts={};
+  for(const [t] of list.slice(1))counts[t]=(counts[t]||0)+1;
+  const label=[row.day,row.title||row.file_name||row.body?.slice(0,48)].filter(Boolean).join(' · ');
+  const extras=Object.entries(counts).map(([t,n])=>n+' 条'+itemNames[t]).join('、');
+  const files=list.filter(([,r])=>r.file_name).length;
+  if(!confirm('删除'+itemNames[kind]+'「'+(label||row.author)+'」？'+(extras?'\n同时删除：'+extras+'。':'')+(files?'\n同时移除 '+files+' 个附件。':'')+'\n删除后无法恢复。'))return;
+  if(shared)await checked(client.rpc('delete_study_item',{kind,item:id,expected_children:list.length-1}));
+  else await new Promise((resolve,reject)=>{
+    const tx=db.transaction([...new Set(list.map(([t])=>t))],'readwrite');
+    for(const [t,r] of list)tx.objectStore(t).delete(r.id);
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  await refresh();
+  try{await cleanupFiles();say('已删除',2000)}catch{say('内容已删除，附件将在下次进入时继续清理。')}
+}
+
 function meta(row){return '<div class="meta">'+escapeHTML(row.author||'本机预览')+' · '+clock(row.created_at)+' 北京时间</div>'}
 function asset(row){
   if(row.file_name)return '<button data-file="'+escapeHTML(row.id)+'">'+escapeHTML(row.file_name)+'</button>';
@@ -204,12 +248,12 @@ function render(){
     return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
   }).join('');
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
-  el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
+  el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+removeButton('materials',r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
   el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
-    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button><details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button></div>').join('')+'</details></div>';
+    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button>'+removeButton('assignments',a)+'<details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('comments',c)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button>'+removeButton('submissions',s)+'</div>').join('')+'</details></div>';
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
   renderMeetings();
   el('addMeeting').disabled=!member;
@@ -229,9 +273,9 @@ function renderMeetings(){
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
       const comments=store.report_comments.filter(c=>c.report_id===r.id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
-      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong><p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>'+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button></div>';
+      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong><p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>'+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('report_comments',c)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button>'+removeButton('reports',r)+'</div>';
     }).join('');
-    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'修改我的报告':'写我的报告')+'</button>'+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
+    return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'修改我的报告':'写我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
 }
 const fileInput='<label>文件（最多 50 MB）<input name="file" type="file"></label><label>或填写链接<input name="url" type="url" placeholder="https://"></label>';
@@ -278,7 +322,7 @@ async function save(e){
       if(kind==='submissions')row.late=Date.parse(row.created_at)>Date.parse(store.assignments.find(a=>a.id===parent).due_at);
       await local(kind,'readwrite',s=>s.add(row));
     }
-    el('editor').close();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器');
+    el('editor').close();await refresh();say(shared?'已保存到小组空间':'已保存到当前浏览器',2000);
   }catch(err){(el('editor').open?el('formError'):el('notice')).textContent=err.message}
   finally{el('save').disabled=false}
 }
@@ -312,6 +356,7 @@ el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('
 el('space').onclick=async e=>{
   const d=e.target.dataset;
   try{
+    if(d.remove)await removeItem(d.remove,d.item);
     if(d.report)form('reports',d.report);
     if(d.reply)form('report_comments',d.reply);
     if(d.submit)form('submissions',d.submit);
@@ -342,6 +387,7 @@ async function start(){
     if(session&&!location.hash)location.hash='space';
   }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
   await refresh();ready=true;
+  if(shared&&member)cleanupFiles().catch(()=>say('附件清理待重试'));
 }
 setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash==='#space')refresh().catch(err=>say('同步失败：'+err.message))},15000);
 start().catch(err=>say('无法读取学习空间：'+err.message));
