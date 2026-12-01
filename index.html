@@ -20,8 +20,8 @@ h1 em { display:block; font:italic .87em/1.12 Georgia,"Times New Roman",serif; l
 .enter:hover { transform:translateY(-2px); background:white }
 a:focus-visible { outline:3px solid #f5c091; outline-offset:5px }
 .space { display:none; min-height:100svh; padding:7vh max(7vw,24px); background:#191722 }
-.space:target { display:block }
-body:has(.space:target) .cover { display:none }
+.space.active { display:block }
+body:has(.space.active) .cover { display:none }
 .back { color:#d2c4e4 }
 .space h2 { font-size:clamp(40px,6vw,84px); margin:12vh 0 5vh; font-weight:500 }
 .space section { padding:18px 0; max-width:800px; border-top:1px solid #484151 }
@@ -95,6 +95,23 @@ button:active:not(:disabled){transform:translateY(1px)}
 @keyframes toastEnter{from{opacity:0;transform:translate(-50%,calc(-100% - 20px))}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:no-preference){.space #notice.show:not(:empty){animation:toastEnter .24s cubic-bezier(.18,.76,.28,1) both}.space #notice.hide:not(:empty){animation:toastEnter .22s ease-in reverse both}}
 @media(prefers-reduced-motion:reduce){.module input:checked::after{animation:none}}
+#space [hidden]{display:none}
+#navigation{position:fixed;inset:0 auto 0 0;margin:0;width:min(310px,86vw);height:100dvh;max-height:none;border:0;border-right:1px solid #4a4052;border-radius:0;padding:32px 22px;background:#211e29}
+#navigation::backdrop{background:#0d0b14aa}
+.navHead{display:flex;align-items:center;justify-content:space-between;font-size:1.2rem;font-weight:600;margin-bottom:32px}
+#navigation nav{display:grid;gap:6px}
+#navigation nav a{padding:13px 16px;text-decoration:none;border-radius:8px;color:#d5cadf}
+#navigation nav a:hover,#navigation nav a[aria-current]{background:#393040;color:#fff}
+#space #menu,#space #closeNav{border:0;background:transparent;font-size:1.35rem;padding:8px;min-width:40px}
+.pageBody{padding:0 0 32px}.pageActions{margin:0 0 26px}.space .pageActions button{background:#e0cceb;color:#241b2b;border:0;border-radius:8px;padding:11px 18px}
+.progressCard{margin-bottom:28px}
+.space .fileLink{display:block;border:0;border-radius:0;background:transparent;color:#dfc6f2;text-align:left;padding:3px 0;font:inherit;text-decoration:underline;text-decoration-color:#786584;text-underline-offset:4px;overflow-wrap:anywhere;max-width:100%}
+.space .fileLink:hover{background:transparent;text-decoration-color:currentColor}
+.thread{margin:18px 0 8px;padding-left:16px;border-left:2px solid #49404e}
+.thread p{white-space:pre-wrap}.thread form{display:grid;gap:8px;max-width:650px}
+.thread textarea{width:100%;resize:vertical;background:#1d1b25;border:1px solid #514958;border-radius:8px;color:inherit;padding:12px;font:inherit}
+.thread button[type=submit]{justify-self:start;border-radius:7px}
+@media(prefers-reduced-motion:no-preference){[data-page]:not([hidden]){animation:pageIn .22s ease-out}@keyframes pageIn{from{opacity:0;transform:translateY(5px)}}#navigation[open]{animation:drawerIn .23s ease-out}@keyframes drawerIn{from{transform:translateX(-100%)}}}
 </style>
 </head>
 <body>
@@ -106,21 +123,24 @@ button:active:not(:disabled){transform:translateY(1px)}
 </main>
 <main class="space" id="space" tabindex="-1">
 <div class="wrap">
-<header class="spacehead"><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
-<h2>学习空间</h2>
+<header class="spacehead"><button id="menu" aria-label="打开栏目导航" aria-haspopup="dialog" aria-controls="navigation">☰</button><a class="back brand" href="#home"><span class="mark"></span> CS4 Research</a><span id="mode">本机预览</span><button id="auth" hidden></button></header>
+<dialog id="navigation" aria-label="栏目导航"><div class="navHead">学习空间<button id="closeNav" aria-label="关闭导航">×</button></div><nav>
+<a href="#space/learning">我的学习</a><a href="#space/reports">讨论报告</a><a href="#space/assignments">作业</a><a href="#space/materials">学习资料</a>
+</nav></dialog>
+<h2 id="pageTitle" tabindex="-1">我的学习</h2>
+<div data-page="learning">
 <article class="progressCard">
 <div class="progressHead"><div><small>PHASE −1</small><h3>我的基础进度</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
 <div class="row"><span id="next"></span><button id="openplan">查看学习清单</button></div>
 </article>
-<div class="columns">
-<article class="panel"><div class="row"><h3>讨论报告</h3><button id="addMeeting" disabled>创建讨论日期</button></div><p class="muted">按日期提交个人报告，查看组员反馈</p><div id="meetings"></div></article>
-<article class="panel"><div class="row"><h3>作业</h3><button id="addTask">发布作业</button></div><p class="muted">截止时间 · 提交记录 · 互评</p><div id="assignments"></div></article>
-<article class="panel" style="grid-column:1/-1"><div class="row"><h3>学习资料</h3><button id="addMaterial">上传资料</button></div><p class="muted">小组共享的文件、笔记与链接</p><div id="materials"></div></article>
+<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><div id="modules"></div><button id="reset">重置我的进度</button></details>
+<details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><div id="road"></div></details>
+<details><summary>参考课程</summary><div id="courses"></div></details>
 </div>
-<details id="plan"><summary>基础知识清单 <span>7 个模块 · 40 项任务</span></summary><p>建议用 6–10 周。先从 01、02 开始，熟悉的 Python 内容可以自检通过，Bigram 建议亲手实现。</p><p>验收标准依次为 Know（说出概念）、Understand（解释原理）、Implement（动手实现）。以 Loss 为例：说出它衡量什么、解释交叉熵、编写计算并验证梯度。</p><div id="modules"></div><button id="reset">重置我的进度</button></details>
-<details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><p>完成基础清单并通过 Gate 0 后进入正式训练。</p><div id="road"></div></details>
-<details><summary>参考课程 <span>主线与辅助教材</span></summary><div id="courses"></div></details>
+<article data-page="reports" class="pageBody" hidden><div class="pageActions"><button id="addMeeting" disabled>创建讨论日期</button></div><div id="meetings"></div></article>
+<article data-page="assignments" class="pageBody" hidden><div class="pageActions"><button id="addTask" disabled>发布作业</button></div><div id="assignments"></div></article>
+<article data-page="materials" class="pageBody" hidden><div class="pageActions"><button id="addMaterial" disabled>上传资料</button></div><div id="materials"></div></article>
 <p id="notice" role="status"></p>
 </div></main>
 <dialog id="editor" aria-labelledby="dialogTitle"><form id="editForm">
@@ -176,7 +196,7 @@ function animate(now) {
 }
 function layout() {
   cancelAnimationFrame(frame);
-  if (location.hash === '#space' || document.hidden) return;
+  if (location.hash.startsWith('#space') || document.hidden) return;
   width = canvas.clientWidth; height = canvas.clientHeight;
   const scale = Math.min(devicePixelRatio || 1,2);
   canvas.width = width*scale; canvas.height = height*scale;
@@ -218,11 +238,11 @@ const safeLink = value => {try {const u=new URL(value);return ['http:','https:']
 const clock = value => new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
 let teamRows = [], syncVersion = 0, lastSnapshot;
 let db, client, member, admin = false, store = {}, ready = false;
-const tables = ['progress','materials','assignments','submissions','comments','meetings','reports','report_comments'];
+const tables = ['materials','assignments','submissions','comments','meetings','reports','report_comments'];
 function localDB(){
   return new Promise((resolve,reject)=>{
     const r=indexedDB.open('cs4-study-workspace-v1',2);
-    r.onupgradeneeded=()=>tables.filter(t=>!r.result.objectStoreNames.contains(t)).forEach(t=>r.result.createObjectStore(t,{keyPath:'id'}));
+    r.onupgradeneeded=()=>['progress',...tables].filter(t=>!r.result.objectStoreNames.contains(t)).forEach(t=>r.result.createObjectStore(t,{keyPath:'id'}));
     r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
   });
 }
@@ -297,15 +317,14 @@ async function removeItem(kind,id){
 
 function meta(row){return '<div class="meta">'+escapeHTML(row.author||'本机预览')+' · '+clock(row.created_at)+' 北京时间</div>'}
 function asset(row){
-  if(row.file_name)return '<button data-file="'+escapeHTML(row.id)+'">'+escapeHTML(row.file_name)+'</button>';
+  if(row.file_name)return '<button class="fileLink" data-file="'+escapeHTML(row.id)+'">'+escapeHTML(row.file_name)+'</button>';
   const href=safeLink(row.url);
   return href?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(href)+'">打开链接</a>':'';
 }
 const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
-function render(){
+function renderProgress(){
   const focused=document.activeElement?.dataset.check;
-  const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
-  const done=new Set(store.progress.map(x=>x.id));
+  const done=personalProgress;
   el('total').textContent=done.size+' / 40';el('bar').value=done.size;
   let offset=0, next='';
   const opened=new Set([...el('modules').querySelectorAll('details[open]')].map(d=>d.dataset.module));
@@ -319,22 +338,68 @@ function render(){
     return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
   }).join('');
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
+  if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
+}
+function render(){
+  const editing=document.activeElement?.closest('[data-thread] textarea');
+  const selection=editing&&[editing.id,editing.selectionStart,editing.selectionEnd];
+  const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
   el('materials').innerHTML=store.materials.sort(latestFirst).map(r=>'<div class="entry"><strong>'+escapeHTML(r.title)+'</strong>'+meta(r)+asset(r)+removeButton('materials',r)+'</div>').join('')||'<div class="empty">还没有上传资料</div>';
   el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
     const status=my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
-    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button>'+removeButton('assignments',a)+'<details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+store.comments.filter(c=>c.submission_id===s.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('comments',c)+'</p>').join('')+'<button data-comment="'+s.id+'">评论此版本</button>'+removeButton('submissions',s)+'</div>').join('')+'</details></div>';
+    return '<div class="entry"><strong>'+escapeHTML(a.title)+'</strong><div class="meta">截止 '+clock(a.due_at)+' 北京时间</div><p>'+escapeHTML(a.body)+'</p><span>'+status+'</span> <button data-submit="'+a.id+'">提交版本</button>'+removeButton('assignments',a)+'<details data-assignment="'+a.id+'" '+(expanded.has(a.id)?'open':'')+'><summary>可见提交（'+subs.length+'）</summary>'+subs.map(s=>'<div class="entry">'+meta(s)+'<strong>'+(s.late?'迟交':'准时')+'</strong> '+asset(s)+'<p>'+escapeHTML(s.body)+'</p>'+commentThread('comments','submission_id',s.id)+removeButton('submissions',s)+'</div>').join('')+'</details></div>';
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
   renderMeetings();
+  if(selection){const field=el(selection[0]);if(field){field.focus({preventScroll:true});field.setSelectionRange(selection[1],selection[2])}}
   el('addMeeting').disabled=!member;
   el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!member;
-  if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
+
 }
-async function setProgress(id,on){
-  if(shared){await checked(on?client.from('progress').upsert({owner:member,id},{onConflict:'owner,id'}):client.from('progress').delete().eq('owner',member).eq('id',id))}
-  else await local('progress','readwrite',s=>on?s.put({id}):s.delete(id));
+let personalProgress=new Set();
+const progressKey=()=>'cs4-study:progress:'+member;
+async function loadProgress(){
+  if(member){
+    const cached=localStorage.getItem(progressKey());
+    if(cached!==null)personalProgress=new Set(JSON.parse(cached));
+    else{
+      const rows=shared?await checked(client.from('progress').select('id').eq('owner',member)):await local('progress','readonly',s=>s.getAll());
+      personalProgress=new Set(rows.map(r=>r.id));
+      localStorage.setItem(progressKey(),JSON.stringify([...personalProgress]));
+    }
+  }
+  renderProgress();
 }
+function saveProgress(){
+  renderProgress();
+  try{localStorage.setItem(progressKey(),JSON.stringify([...personalProgress]))}catch{say('当前浏览器无法保存学习进度')}
+}
+const drafts=new Map(),sending=new Set();
+function commentThread(kind,foreignKey,id){
+  const rows=store[kind].filter(c=>c[foreignKey]===id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
+  const messages=rows.map(c=>'<p><strong>'+escapeHTML(c.author)+'</strong> · '+escapeHTML(c.body)+removeButton(kind,c)+'</p>').join('');
+  const form=member?'<form data-thread="'+id+'" data-kind="'+kind+'"><label for="note-'+id+'">留言</label><textarea id="note-'+id+'" rows="2" maxlength="30000" required '+(sending.has(id)?'disabled':'')+'>'+escapeHTML(drafts.get(id)||'')+'</textarea><button type="submit" '+(sending.has(id)?'disabled':'')+'>发送</button></form>':'';
+  return '<div class="thread">'+messages+form+'</div>';
+}
+el('space').addEventListener('input',e=>{
+  if(e.target.matches('[data-thread] textarea'))drafts.set(e.target.form.dataset.thread,e.target.value);
+});
+el('space').addEventListener('submit',async e=>{
+  const form=e.target.closest('[data-thread]');
+  if(!form)return;
+  e.preventDefault();
+  const {thread:id,kind}=form.dataset, field=form.querySelector('textarea'),body=field.value.trim();
+  if(!body||sending.has(id))return;
+  sending.add(id);field.disabled=form.querySelector('button').disabled=true;
+  try{
+    const row={id:crypto.randomUUID(),body,[kind==='comments'?'submission_id':'report_id']:id};
+    if(shared)await checked(client.from(kind).insert(row));
+    else await local(kind,'readwrite',s=>s.add({...row,owner:member,author:'本机预览',created_at:new Date().toISOString()}));
+    drafts.delete(id);sending.delete(id);await refresh();
+  }catch(err){say(err.message)}
+  finally{sending.delete(id);const current=document.querySelector('[data-thread="'+id+'"]');if(current){current.querySelector('textarea').disabled=current.querySelector('button').disabled=false;if(!drafts.has(id))current.querySelector('textarea').value=''}}
+});
 function renderMeetings(){
   const container=el('meetings');
   const opened=new Set([...container.querySelectorAll('details[open]')].map(d=>d.dataset.meeting));
@@ -343,8 +408,7 @@ function renderMeetings(){
     const mine=entries.find(r=>r.owner===member);
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
-      const comments=store.report_comments.filter(c=>c.report_id===r.id).sort((a,b)=>a.created_at.localeCompare(b.created_at));
-      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+comments.map(c=>'<p>'+escapeHTML(c.author)+' · '+escapeHTML(c.body)+removeButton('report_comments',c)+'</p>').join('')+'<button data-reply="'+r.id+'">留言</button>'+removeButton('reports',r)+'</div>';
+      return '<div class="entry"><strong>'+escapeHTML(r.author)+'</strong> '+asset(r)+(r.body?'<p style="white-space:pre-wrap">'+escapeHTML(r.body)+'</p>':'')+commentThread('report_comments','report_id',r.id)+removeButton('reports',r)+'</div>';
     }).join('');
     return '<details data-meeting="'+m.id+'" '+(opened.has(m.id)?'open':'')+'><summary>'+escapeHTML(m.day)+' '+escapeHTML(m.title)+'<span>'+entries.length+' / '+(teamRows.length||4)+' 已提交</span></summary><button data-report="'+m.id+'">'+(mine?'更新报告文件':'上传我的报告')+'</button>'+removeButton('meetings',m)+cards+(missing.length?'<p class="muted">待提交 · '+missing.join('、')+'</p>':'')+'</details>';
   }).join('')||'<div class="empty">'+(member?'还没有讨论日期':'成员登录后可查看讨论报告')+'</div>';
@@ -482,10 +546,46 @@ el('space').onclick=async e=>{
     }
   }catch(err){say(err.message)}
 };
-el('modules').onchange=async e=>{const box=e.target;box.disabled=true;try{await setProgress(Number(box.dataset.check),box.checked);await refresh()}catch(err){box.checked=!box.checked;box.disabled=false;say(err.message)}};
-el('reset').onclick=async()=>{if(!confirm('清除你自己的基础进度？其他成员的进度将保留。'))return;try{if(shared)await checked(client.from('progress').delete().eq('owner',member));else await local('progress','readwrite',s=>s.clear());await refresh()}catch(err){say(err.message)}};
+el('modules').onchange=e=>{
+  const id=Number(e.target.dataset.check);
+  if(e.target.checked)personalProgress.add(id);else personalProgress.delete(id);
+  saveProgress();
+};
+el('reset').onclick=()=>{
+  if(confirm('确定清空我的学习进度吗？')){personalProgress.clear();saveProgress()}
+};
 el('road').innerHTML=stages.map(([name,desc])=>'<div class="entry"><strong>'+name+'</strong><p>'+desc+'</p></div>').join('');
 el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry">'+tag+' · <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
+const navigation=el('navigation');
+function route(){
+  const active=/^#space(?:\/|$)/.test(location.hash);
+  el('space').classList.toggle('active',active);
+  if(!active)return;
+  const pages=[...document.querySelectorAll('[data-page]')];
+  const key=location.hash.split('/')[1];
+  const current=pages.find(p=>p.dataset.page===key)||pages[0];
+  pages.forEach(p=>p.hidden=p!==current);
+  navigation.querySelectorAll('a').forEach(a=>{
+    if(a.hash==='#space/'+current.dataset.page){a.setAttribute('aria-current','page');el('pageTitle').textContent=a.textContent}
+    else a.removeAttribute('aria-current');
+  });
+  window.scrollTo(0,0);
+  el('pageTitle').focus({preventScroll:true});
+}
+async function closeNav(){
+  if(!navigation.open)return;
+  if(!reduced.matches)await navigation.animate([{transform:'translateX(0)'},{transform:'translateX(-100%)'}],{duration:160,easing:'ease-in'}).finished;
+  navigation.close();
+}
+el('menu').onclick=()=>navigation.showModal();
+el('closeNav').onclick=closeNav;
+navigation.oncancel=e=>{e.preventDefault();closeNav()};
+navigation.onclick=async e=>{
+  const link=e.target.closest('a');
+  if(link){e.preventDefault();await closeNav();location.hash=link.hash}
+  else if(e.clientX>navigation.getBoundingClientRect().right)closeNav();
+};
+window.addEventListener('hashchange',route);route();
 async function start(){
   for(const id of ['addMaterial','addTask','reset'])el(id).disabled=true;
   if(shared){
@@ -500,10 +600,10 @@ async function start(){
     el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
     if(session&&!location.hash)location.hash='space';
   }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
-  await refresh();ready=true;
+  await loadProgress();await refresh();ready=true;
   if(shared&&member)cleanupFiles().catch(()=>say('附件清理待重试'));
 }
-setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash==='#space')refresh().catch(err=>say('同步失败：'+err.message))},15000);
+setInterval(()=>{if(shared&&ready&&!document.hidden&&location.hash.startsWith('#space'))refresh().catch(err=>say('同步失败：'+err.message))},15000);
 start().catch(err=>say('无法读取学习空间：'+err.message));
 document.addEventListener('visibilitychange',()=>{if(shared&&ready&&!document.hidden)refresh().catch(err=>say(err.message))});
 </script>

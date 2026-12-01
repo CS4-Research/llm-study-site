@@ -71,14 +71,6 @@ create policy progress_read on public.progress for select to authenticated using
 create policy progress_insert on public.progress for insert to authenticated with check(owner=auth.uid() and public.study_identity() is not null);
 create policy progress_update on public.progress for update to authenticated using(owner=auth.uid() and public.study_identity() is not null) with check(owner=auth.uid() and public.study_identity() is not null);
 create policy progress_delete on public.progress for delete to authenticated using(owner=auth.uid() and public.study_identity() is not null);
-create function public.study_team_progress() returns table(display_name text, completed bigint)
-language sql stable security definer set search_path='' as $$
-  select r.display_name,(select count(*) from public.progress p where p.owner=i.user_id)
-  from study_private.roster r left join auth.identities i on i.provider='github' and i.provider_id=r.github_id
-  where public.study_identity() is not null order by r.display_name,r.github_id
-$$;
-revoke all on function public.study_team_progress() from public,anon;
-grant execute on function public.study_team_progress() to authenticated;
 create policy materials_read on public.materials for select using(true);
 create policy materials_write on public.materials for insert to authenticated with check(public.study_identity() is not null);
 create policy assignments_read on public.assignments for select to authenticated using(public.study_identity() is not null);
