@@ -487,7 +487,7 @@ function render(){
   renderMeetings();
   if(selection){const field=el(selection[0]);if(field){field.focus({preventScroll:true});field.setSelectionRange(selection[1],selection[2])}}
   el('addMeeting').disabled=!member;
-  el('addMaterial').disabled=!member;el('addTask').disabled=!admin;el('reset').disabled=!member;
+  el('addMaterial').disabled=!member;el('addTask').disabled=!member;el('reset').disabled=!member;
 
 }
 let personalProgress=new Set();

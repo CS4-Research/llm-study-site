@@ -5,7 +5,7 @@
 1. 在小组管理的 Supabase 项目中依次运行 setup.sql、discussions.sql、deletion.sql、report-files.sql 和 material-stars.sql（全新数据库，执行一次）。开启 Data API，暴露 public schema。
 2. 在 GitHub 建立 OAuth App，将 Supabase GitHub provider 面板给出的回调地址填入 GitHub。将 OAuth Client ID 与 Secret 配到 Supabase 的 GitHub provider，启用该登录方式。
 3. 在 Supabase 的 Authentication URL Configuration 中，将正式 Pages 地址（包含仓库路径和尾斜杠）设为 Site URL 和允许的 Redirect URL。
-4. 通过 GitHub 用户 API 或账号资料核实四位成员的数字 ID。在 SQL Editor 添加名单。一行一个成员，将负责发布作业的成员设为 true。使用成员愿意在公开资料旁显示的署名。
+4. 通过 GitHub 用户 API 或账号资料核实四位成员的数字 ID。在 SQL Editor 添加名单。一行一个成员，将负责管理内容的成员设为 true；四位成员均可发布作业并设置截止时间。使用成员愿意在公开资料旁显示的署名。
    
    ```sql
    insert into study_private.roster(github_id,display_name,is_admin)

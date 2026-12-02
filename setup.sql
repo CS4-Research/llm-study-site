@@ -74,7 +74,7 @@ create policy progress_delete on public.progress for delete to authenticated usi
 create policy materials_read on public.materials for select using(true);
 create policy materials_write on public.materials for insert to authenticated with check(public.study_identity() is not null);
 create policy assignments_read on public.assignments for select to authenticated using(public.study_identity() is not null);
-create policy assignments_write on public.assignments for insert to authenticated with check(public.study_admin());
+create policy assignments_write on public.assignments for insert to authenticated with check(public.study_identity() is not null);
 create policy submissions_read on public.submissions for select to authenticated using(
   public.study_identity() is not null and (owner=auth.uid() or public.study_admin() or
   exists(select 1 from public.assignments a where a.id=assignment_id and a.due_at<=now()))
