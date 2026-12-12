@@ -288,6 +288,23 @@ button:active:not(:disabled){transform:translateY(1px)}
 .progressCard .row{justify-content:flex-start;flex-wrap:wrap}
 #space #promote:not([hidden])+#openplan{padding-inline:6px}
 @media(max-width:400px){#space #promote:not([hidden]){padding-inline:10px}.progressCard .row{gap:8px}}
+/* Reading and action states */
+.checkTrack{height:4px;background:#393442;border-radius:4px;margin-bottom:16px}
+#checkFill{height:100%;background:linear-gradient(90deg,#bd9ce8,#efc3bc);border-radius:inherit}
+.checkFooter{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.checkFooter #reset{margin:0}
+#space #finishPlan{background:#ffdab8;color:#271932;border:0;border-radius:8px;font-weight:600;padding:11px 16px}
+.taskState{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;letter-spacing:.01em}
+.taskState::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.taskState[data-status=sent]{color:#a5ddc8}
+.taskState[data-status=closed],.taskState[data-status=late]{color:#f5abae}
+.pageBody :is(.meetingSheet,.taskSheet,.libraryRow){scroll-margin-block:20px}
+.pageBody [tabindex="-1"]:focus{outline:none}
+.pageBody .recordInfo .fileLink{max-width:100%;overflow-wrap:anywhere}
+.space .taskHeader{flex-wrap:wrap}
+.space .taskHeader>div{min-width:0}
+.space .module label:focus-within{background:#ffffff06}
+@media(prefers-reduced-motion:no-preference){#checkFill{transition:width .17s ease-out}}
 </style>
 </head>
 <body>
@@ -318,7 +335,8 @@ button:active:not(:disabled){transform:translateY(1px)}
 <details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><div id="road"></div></details>
 <details><summary>参考课程</summary><div id="courses"></div></details>
 </div>
-<div data-page="checklist" hidden><div class="checkHead"><a class="back" href="#space/learning">← 我的学习</a><span id="checkCount" aria-live="polite"></span></div><div id="modules"></div><button id="reset">重置我的进度</button></div>
+<div data-page="checklist" hidden><div class="checkHead"><a class="back" href="#space/learning">← 我的学习</a><span id="checkCount" aria-live="polite"></span></div>
+<div class="checkTrack" aria-hidden="true"><div id="checkFill"></div></div><div id="modules"></div><div class="checkFooter"><button id="reset">重置我的进度</button><button id="finishPlan" hidden>进入 Phase 0</button></div></div>
 <article data-page="reports" class="pageBody" hidden><div id="meetings"></div></article>
 <article data-page="assignments" class="pageBody" hidden><div id="assignments"></div></article>
 <article data-page="materials" class="pageBody" hidden><div id="materials"></div></article>
@@ -510,31 +528,43 @@ function asset(row){
 }
 const latestFirst=(a,b)=>b.created_at.localeCompare(a.created_at);
 function renderProgress(){
-  const focused=document.activeElement?.dataset.check;
+
   const done=personalProgress;
   el('total').textContent=done.size+' / 40';el('bar').value=done.size;
   el('checkCount').textContent='已完成 '+done.size+' / 40';
-  let offset=0, next='';
-  const opened=new Set([...el('modules').querySelectorAll('details[open]')].map(d=>d.dataset.module));
-  el('modules').innerHTML=curriculum.map(([title,...items],m)=>{
-    let count=0;
-    const list=items.map(item=>{
-      const id=++offset,complete=done.has(id),[name,desc]=item.split('|');
-      if(complete)count++;else if(!next)next=title+' · '+name;
-      return '<label><input type="checkbox" data-check="'+id+'" '+(complete?'checked ':'')+(member?'':'disabled')+'><span class="taskTitle">'+name+'</span><small>'+desc+'</small></label>';
+  const modules=el('modules');
+  if(!modules.childElementCount){
+    let id=0;
+    modules.innerHTML=curriculum.map(([title,...items],index)=>{
+      const tasks=items.map(item=>{
+        const [name,desc]=item.split('|');
+        return `<label><input type="checkbox" data-check="${++id}" ${member?'':'disabled'}>
+          <span class="taskTitle">${name}</span><small>${desc}</small></label>`;
+      }).join('');
+      return `<details class="module" data-module="${index}"><summary>${String(index+1).padStart(2,'0')} · ${title}<span></span></summary>${tasks}</details>`;
     }).join('');
-    return '<details class="module" data-module="'+m+'" '+(opened.has(String(m))?'open':'')+'><summary>'+String(m+1).padStart(2,'0')+' · '+title+' <span>'+count+' / '+items.length+'</span></summary>'+list+'</details>';
-  }).join('');
+  }
+  let next='';
+  for(const group of modules.children){
+    const boxes=group.querySelectorAll('input');
+    let count=0;
+    for(const box of boxes){
+      box.checked=done.has(Number(box.dataset.check));
+      if(box.checked)count++;
+      else if(!next)next=curriculum[group.dataset.module][0]+' · '+box.nextElementSibling.textContent;
+    }
+    group.querySelector('summary span').textContent=count+' / '+boxes.length;
+  }
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
   const advanced=phaseState!=='base';
-  el('promote').hidden=advanced||done.size!==40;
+  el('finishPlan').hidden=el('promote').hidden=advanced||done.size!==40;
+  el('checkFill').style.width=(done.size/40*100)+'%';
   el('phase').textContent=advanced?'PHASE 0':'PHASE −1';
   el('goal').closest('article').classList.toggle('advanced',advanced);
   el('goal').textContent=advanced?'小型 GPT · 生成实验':'基础知识';
   el('bar').hidden=el('total').hidden=advanced;
   el('openplan').textContent=advanced?'回看基础清单':'查看学习清单';
   if(advanced)el('next').textContent='用同一句开头，比较两种采样温度的生成结果';
-  if(focused)el('modules').querySelector('[data-check="'+focused+'"]')?.focus({preventScroll:true});
 }
 function materialEntry(row){
   const label=row.starred?'取消星标':'添加星标';
@@ -562,7 +592,7 @@ function renderOverview(){
   el('featured').innerHTML=store.materials.filter(r=>r.starred).sort(latestFirst).map(r=>link('materials',r.id,r.title,[r.author,r.file_name?.split('.').pop()?.toUpperCase()||'链接'].filter(Boolean).join(' · '))).join('')||empty('暂无星标资料');
   clearTimeout(overviewTimer);
   const midnight=today+dayMs-8*3600000;
-  overviewTimer=setTimeout(renderOverview,Math.max(1,Math.min(midnight,due.length?Date.parse(due[0].due_at):Infinity)-now+1));
+  overviewTimer=setTimeout(render,Math.max(1,Math.min(midnight,due.length?Date.parse(due[0].due_at):Infinity)-now+1));
 }
 async function setStar(button){
   const row=store.materials.find(r=>r.id===button.dataset.star);
@@ -581,15 +611,21 @@ function render(){
   const expanded=new Set([...el('assignments').querySelectorAll('details[open]')].map(d=>d.dataset.assignment));
   renderOverview();
   el('materials').innerHTML=store.materials.slice().sort(latestFirst).map(materialEntry).join('')||'<div class="empty">还没有上传资料</div>';
-  el('assignments').innerHTML=store.assignments.sort((a,b)=>a.due_at.localeCompare(b.due_at)).map(a=>{
+  const now=Date.now();
+  const ordered=store.assignments.slice().sort((a,b)=>{
+    const left=Date.parse(a.due_at),right=Date.parse(b.due_at);
+    if((left>now)!==(right>now))return left>now?-1:1;
+    return left>now?left-right:right-left;
+  });
+  el('assignments').innerHTML=ordered.map(a=>{
     const subs=store.submissions.filter(s=>s.assignment_id===a.id).sort(latestFirst);
     const my=subs.filter(s=>s.owner===member);
-    const status=my.length===1?(my[0].late?'已提交 · 迟交':'已提交 · 准时'):my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):Date.now()>Date.parse(a.due_at)?'已截止 · 未交':'待提交';
+    const status=my.length===1?(my[0].late?'已提交 · 迟交':'已提交 · 准时'):my.length?'首次'+(my.at(-1).late?'迟交':'准时')+' · 最新版'+(my[0].late?'迟交':'准时'):now>=Date.parse(a.due_at)?'已截止 · 未交':'待提交';
     return `<article class="taskSheet">
-      <header class="taskHeader"><div><div class="objectTitle"><h3>${escapeHTML(a.title)}</h3>${removeButton('assignments',a)}</div><div class="deadline">截止 · ${clock(a.due_at)} 北京时间</div></div><strong class="taskState">${status}</strong></header>
+      <header class="taskHeader"><div><div class="objectTitle"><h3>${escapeHTML(a.title)}</h3>${removeButton('assignments',a)}</div><div class="deadline">截止 · ${clock(a.due_at)} 北京时间</div></div><strong class="taskState" data-status="${my.length?(my[0].late?'late':'sent'):now>=Date.parse(a.due_at)?'closed':'due'}">${status}</strong></header>
       <p class="taskBody">${escapeHTML(a.body)}</p>
-      <div class="recordActions"><button data-submit="${a.id}">提交版本</button></div>
-      <details data-assignment="${a.id}" ${expanded.has(a.id)?'open':''}><summary>可见提交（${subs.length}）</summary>
+      <div class="recordActions"><button data-submit="${a.id}">${my.length?'提交新版本':'提交作业'}</button></div>
+      <details data-assignment="${a.id}" ${expanded.has(a.id)?'open':''}><summary>可见提交（${subs.length}）</summary>${subs.length?'':'<p class="muted">暂无可见提交</p>'}
       ${subs.map(sub=>`<div class="record"><div class="recordInfo">${meta(sub)}<strong class="timing">${sub.late?'迟交':'准时'}</strong>${asset(sub)}${sub.body?'<p>'+escapeHTML(sub.body)+'</p>':''}<div class="recordActions">${removeButton('submissions',sub)}</div></div>${commentThread('comments','submission_id',sub.id)}</div>`).join('')}
       </details></article>`;
   }).join('')||'<div class="empty">'+(shared&&!member?'成员登录后可查看作业':'暂无已发布的作业')+'</div>';
@@ -607,8 +643,9 @@ function setPhase(value){
   phaseState=value;
   renderProgress();
 }
-el('promote').onclick=()=>{
+el('finishPlan').onclick=el('promote').onclick=()=>{
   if(member&&personalProgress.size===40){
+    if(location.hash!=='#space/learning')location.hash='space/learning';
     setPhase('reading');
     el('welcome').showModal();
   }
@@ -799,7 +836,9 @@ el('space').addEventListener('click',e=>{
   const panel=summary.parentElement;
   expandPanel(panel,!(transitions.get(panel)?.opening??panel.open));
 });
-el('openplan').onclick=()=>{location.hash='space/checklist'};
+el('openplan').onclick=()=>{
+  location.hash='space/checklist';
+};
 el('addMeeting').onclick=()=>form('meetings');
 el('addMaterial').onclick=()=>form('materials');el('addTask').onclick=()=>form('assignments');
 el('space').onclick=async e=>{
@@ -831,12 +870,35 @@ el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karp
 const navigation=el('navigation');
 function showTarget(){
   const [,page,id]=location.hash.split('/');
+  if(page==='checklist'){
+    const item=el('modules').querySelector('input:not(:checked)');
+    if(item){
+      item.closest('details').open=true;
+      item.closest('label').scrollIntoView({block:'nearest'});
+      item.focus({preventScroll:true});
+    }
+    return;
+  }
   if(!id)return;
-  if(page==='materials'){document.querySelector('[data-material="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'center'});return}
+  if(page==='materials'){
+    const material=el('materials').querySelector('[data-material="'+CSS.escape(id)+'"]');
+    if(material)focusRecord(material);
+    return;
+  }
   if(!['reports','assignments'].includes(page))return;
   const key=page==='reports'?'meeting':'assignment';
   const target=[...document.querySelectorAll('[data-'+key+']')].find(d=>d.dataset[key]===id);
-  if(target){target.open=true;target.scrollIntoView({block:'start'})}
+  if(target){
+    target.open=true;
+    focusRecord(target.closest('.taskSheet')||target);
+  }
+}
+function focusRecord(record){
+  record.scrollIntoView({block:'nearest'});
+  if(record.getBoundingClientRect().top<0||record.offsetHeight>innerHeight)record.scrollIntoView({block:'start'});
+  record.tabIndex=-1;
+  record.focus({preventScroll:true});
+  if(!reduced.matches)record.animate([{backgroundColor:'#42364e'},{backgroundColor:getComputedStyle(record).backgroundColor}],{duration:900});
 }
 el('tabs').innerHTML=navigation.querySelector('nav').innerHTML;
 function route(){
@@ -884,7 +946,7 @@ async function start(){
     el('auth').hidden=false;el('auth').textContent=session?'退出':'GitHub 登录';
     el('auth').onclick=async()=>{try{if(session){await checked(client.auth.signOut());location.reload()}else await checked(client.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}))}catch(err){say(err.message)}};
     if(session&&!location.hash)location.hash='space';
-  }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览 · 数据保存在此浏览器'}
+  }else{db=await localDB();member='local';admin=true;el('mode').textContent='本机预览'}
   await loadProgress();await refresh();ready=true;showTarget();
   if(shared&&member)cleanupFiles().catch(()=>say('附件清理待重试'));
 }
