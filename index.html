@@ -308,6 +308,20 @@ button:active:not(:disabled){transform:translateY(1px)}
 .space .taskHeader>div{min-width:0}
 .space .module label:focus-within{background:#ffffff06}
 @media(prefers-reduced-motion:no-preference){#checkFill{transition:width .17s ease-out}}
+
+.space details.guide{padding:0}
+.guide>summary{display:flex;align-items:center;gap:12px;list-style:none;padding:18px 3px;line-height:1.5}
+.guide>summary::-webkit-details-marker{display:none}
+.guide>summary::before{content:"";width:7px;height:7px;border:solid #cdb9dd;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .2s}
+.guide[open]>summary::before{transform:rotate(45deg)}
+.space .guide summary span{margin:0;font-size:13px}
+.guide>div{padding:0 0 20px 22px;display:grid;gap:18px}
+.guide .entry{padding:0;border:0;line-height:1.6}
+.guide .entry p{margin:3px 0 0;color:#c5bed0;font-size:14px}
+#courses .entry{display:grid;grid-template-columns:5em minmax(0,1fr);font-size:15px;color:#bdb4ca}
+#courses a{justify-self:start;text-decoration:none}
+#courses a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+@media(max-width:480px){#courses .entry{grid-template-columns:1fr;gap:3px}#courses span{font-size:13px}.guide>summary{gap:9px}}
 </style>
 </head>
 <body>
@@ -335,8 +349,8 @@ button:active:not(:disabled){transform:translateY(1px)}
 <article><header><h3>作业</h3><a href="#space/assignments">全部作业 →</a></header><div id="upcoming"></div></article>
 <article><header><h3>星标资料</h3><a href="#space/materials">全部资料 →</a></header><div id="featured"></div></article>
 </div>
-<details><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><div id="road"></div></details>
-<details><summary>参考课程</summary><div id="courses"></div></details>
+<details class="guide"><summary>正式训练路线 <span>20 周 · P1–P7</span></summary><div id="road"></div></details>
+<details class="guide"><summary>参考课程</summary><div id="courses"></div></details>
 </div>
 <div data-page="checklist" hidden><div class="checkHead"><a class="back" href="#space/learning">← 我的学习</a><span id="checkCount" aria-live="polite"></span></div>
 <div class="checkTrack" aria-hidden="true"><div id="checkFill"></div></div><div id="modules"></div><div class="checkFooter"><button id="reset">重置我的进度</button><button id="finishPlan" hidden>进入 Phase 0</button></div></div>
@@ -875,7 +889,7 @@ el('reset').onclick=()=>{
   if(confirm(phaseState==='base'?'确定清空我的学习进度吗？':'清空学习进度并返回 Phase −1？')){personalProgress.clear();setPhase('base');saveProgress()}
 };
 el('road').innerHTML=stages.map(([name,desc])=>'<div class="entry"><strong>'+name+'</strong><p>'+desc+'</p></div>').join('');
-el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry">'+tag+' · <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
+el('courses').innerHTML=[['主线','Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html'],['编程辅助','PyTorch: Learn the Basics','https://docs.pytorch.org/tutorials/beginner/basics/intro.html'],['进阶','Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/spring2026/']].map(([tag,name,url])=>'<div class="entry"><span>'+tag+'</span><a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></div>').join('');
 const navigation=el('navigation');
 function showTarget(){
   const [,page,id]=location.hash.split('/');
