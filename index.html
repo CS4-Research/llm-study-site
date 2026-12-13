@@ -212,6 +212,9 @@ button:active:not(:disabled){transform:translateY(1px)}
 .progressCard progress{height:5px;margin:18px 0}
 #next{font-size:14px;color:#e0d7e9}
 #space #openplan,#space #promote,#welcome button{border-radius:8px;background:#ede1fa;color:#261c31;font-weight:600;font-size:14px;padding:10px 17px;border:0}
+#space #previousPhase{background:transparent;color:#efe3ff;border:1px solid #ffffff38;border-radius:8px;padding:9px 12px;font-size:14px}
+#space #previousPhase:hover{background:#ffffff12}
+@media(max-width:400px){#space .advanced #previousPhase,#space .advanced #openplan{padding-inline:7px;font-size:13px;flex:auto}}
 #space #promote{background:#ffdab8}
 #space #promote:not([hidden])+#openplan{background:transparent;color:#f1e4fd}
 #welcome{border-radius:20px;background:linear-gradient(140deg,#322940,#1d1b26);padding:32px;line-height:1.8}
@@ -325,7 +328,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 <article class="progressCard">
 <div class="progressHead"><div><small id="phase">PHASE −1</small><h3 id="goal">基础知识</h3></div><strong id="total"></strong></div>
 <progress id="bar" max="40" value="0" aria-label="基础知识完成进度"></progress>
-<div class="row"><span id="next"></span><button id="promote" hidden>进入 Phase 0</button><button id="openplan">查看学习清单</button></div>
+<div class="row"><span id="next"></span><button id="previousPhase" type="button" hidden>← 返回 Phase −1</button><button id="promote" hidden>进入 Phase 0</button><button id="openplan">查看学习清单</button></div>
 </article>
 <div class="overview">
 <article><header><h3>近期讨论报告</h3><a href="#space/reports">全部讨论 →</a></header><div id="recent"></div></article>
@@ -557,6 +560,7 @@ function renderProgress(){
   }
   el('next').textContent=next?'下一项：'+next:'基础清单已完成 · 请核对 Gate 0';
   const advanced=phaseState!=='base';
+  el('previousPhase').hidden=!advanced;
   el('finishPlan').hidden=el('promote').hidden=advanced||done.size!==40;
   el('checkFill').style.width=(done.size/40*100)+'%';
   el('phase').textContent=advanced?'PHASE 0':'PHASE −1';
@@ -643,6 +647,11 @@ function setPhase(value){
   phaseState=value;
   renderProgress();
 }
+el('previousPhase').onclick=()=>{
+  if(!member||phaseState!=='read')return;
+  setPhase('base');
+  el(el('promote').hidden?'openplan':'promote').focus({preventScroll:true});
+};
 el('finishPlan').onclick=el('promote').onclick=()=>{
   if(member&&personalProgress.size===40){
     if(location.hash!=='#space/learning')location.hash='space/learning';
