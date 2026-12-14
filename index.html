@@ -166,6 +166,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .recordInfo{min-width:0;align-self:start}.recordInfo>strong:first-child{font-size:18px}
 .recordInfo .fileLink{margin-block:6px;line-height:1.55}
 .recordInfo .recordActions{gap:6px;margin-top:10px}
+.recordInfo .reportStamp{display:block;color:#bdb5cd;font:13px/1.6 system-ui;font-variant-numeric:tabular-nums;text-wrap:balance}
 .recordInfo .recordActions:empty{display:none}
 .record .thread{margin:0;padding-left:clamp(14px,2vw,24px);border-color:#463c4e;min-width:0}
 .thread form{max-width:none;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 8px}
@@ -730,6 +731,7 @@ function renderMeetings(){
     const missing=teamRows.filter(person=>!entries.some(r=>r.author===person.display_name)).map(person=>escapeHTML(person.display_name));
     const cards=entries.map(r=>{
       return `<div class="record"><div class="recordInfo"><strong>${escapeHTML(r.author)}</strong>${asset(r)}
+        <div class="reportStamp">首次提交 · <time datetime="${escapeHTML(r.created_at)}">${clock(r.created_at)} 北京时间</time></div>
         ${r.body?'<p>'+escapeHTML(r.body)+'</p>':''}
         <div class="recordActions">${r===mine?'<button data-report="'+m.id+'">更新报告文件</button>':''}${removeButton('reports',r)}</div></div>
         ${commentThread('report_comments','report_id',r.id)}</div>`;
